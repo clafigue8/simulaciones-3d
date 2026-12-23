@@ -1,0 +1,62 @@
+# Simulaciones 3D
+
+Biblioteca de simulaciones 3D interactivas en tiempo real. Antes de simular, cada simulación pide parámetros especializados. Después, un modelo matemático mueve la escena 3D en vivo.
+
+Todas las simulaciones comparten un **motor común**, y cada área es un **módulo** que se enchufa sin rehacer la base.
+
+## Módulos
+
+| Módulo | Estado | Qué simula |
+|---|---|---|
+| [Cardiovascular](modulos/cardiovascular/) | Prototipo v4 | Modelo Windkessel (circuito RC) que mueve un corazón anatómico, la circulación con ramas fractales (ley de Murray), el ECG y las curvas de presión y flujo |
+
+Ideas para los próximos: subestaciones eléctricas, reactor nuclear, motor de automóvil, rutinas de gimnasio, cómics.
+
+![Corazón del módulo cardiovascular](capturas/corazon-v4.png)
+
+## Estructura
+
+```
+motor/                  motor común: interfaz, bucle de tiempo real, gráficos, escena 3D, cámara, capas, corte
+  engine.js
+  estilo.css
+modulos/
+  cardiovascular/
+    index.html          página del módulo
+    modulo.js           modelo, parámetros, perfiles, escena 3D y experimentos
+docs/
+  agregar-un-modulo.md  guía paso a paso
+  cardiovascular.md     el modelo, sus ecuaciones y sus límites
+capturas/               imágenes de referencia de cada versión
+index.html              catálogo de módulos
+CREDITOS.md             licencias y créditos
+```
+
+## Abrirlo en la computadora
+
+La página usa archivos separados, así que hay que abrirla con un servidor local (no con doble clic):
+
+```
+python3 -m http.server 8000
+```
+
+Luego abre `http://localhost:8000` en el navegador.
+
+## Agregar un módulo nuevo
+
+1. Copia `modulos/cardiovascular/` como `modulos/tu-modulo/`.
+2. En `modulo.js` cambia el `id` y define los parámetros, los perfiles, el modelo (`createModel`) y la escena (`scene`).
+3. En `index.html` cambia el título y la última línea a `Engine.boot('tu-modulo')`.
+4. Agrega una fila en la tabla de este README y una tarjeta en `index.html` de la raíz.
+
+La guía completa, con la lista de lo que el motor hace solo y lo que define cada módulo, está en [docs/agregar-un-modulo.md](docs/agregar-un-modulo.md).
+
+## Reglas de licencias
+
+Cada módulo nuevo se programa desde cero o usa solo recursos con licencia abierta compatible con uso comercial (MIT, Apache 2.0, BSD, CC0 o CC-BY con atribución). Antes de agregar código, modelos o texturas de otra persona, revisa la licencia en su repositorio oficial y anótala en [CREDITOS.md](CREDITOS.md).
+
+Este repositorio todavía no tiene una licencia propia, así que por ahora nadie más puede reutilizar el código.
+
+## Aviso
+
+Valores aproximados de libro de texto, solo con fines educativos. No sirve para diagnóstico.

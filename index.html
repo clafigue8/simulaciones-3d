@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Simulaciones 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="motor/estilo.css">
+<style>
+.cat{max-width:1100px;margin:0 auto;padding:8px max(16px,4vw) 48px;display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.card{display:grid;gap:10px;padding:18px;border-radius:18px;border:1px solid var(--line);background:var(--panel);color:inherit;text-decoration:none}
+a.card:hover{border-color:var(--pink)}
+.card img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:12px;background:#1d0d13}
+.card h2{font-size:22px}
+.card p{margin:0;color:var(--mute);font-size:15px}
+.tag{justify-self:start;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;border:1px solid var(--line);color:var(--mute)}
+.tag.on{color:var(--mint);border-color:var(--mint)}
+.soon{opacity:.65}
+</style>
+</head>
+<body>
+<header class="top"><div><h1>Simulaciones 3D</h1><p>Un motor común, un módulo por área. Eliges parámetros y el modelo mueve la escena en tiempo real.</p></div></header>
+<main class="cat">
+  <a class="card" href="modulos/cardiovascular/">
+    <img src="capturas/corazon-v4.png" alt="Corazón anatómico en 3D del módulo cardiovascular">
+    <span class="tag on">Prototipo v4</span>
+    <h2>Sistema cardiovascular</h2>
+    <p>Modelo Windkessel como circuito RC, corazón anatómico que late, circulación fractal, ECG y curvas de presión y flujo.</p>
+  </a>
+  <div class="card soon"><span class="tag">Próximamente</span><h2>Subestación eléctrica</h2><p>Flujo de potencia, fallas y protecciones sobre un patio de maniobras en 3D.</p></div>
+  <div class="card soon"><span class="tag">Próximamente</span><h2>Reactor nuclear</h2><p>Cinética del reactor, barras de control y temperatura del núcleo.</p></div>
+  <div class="card soon"><span class="tag">Próximamente</span><h2>Motor de automóvil</h2><p>Ciclo de cuatro tiempos, torque y potencia según las revoluciones.</p></div>
+  <div class="card soon"><span class="tag">Próximamente</span><h2>Rutinas de gimnasio</h2><p>Músculos que trabajan en cada ejercicio, carga y repeticiones.</p></div>
+</main>
+</body>
+</html>

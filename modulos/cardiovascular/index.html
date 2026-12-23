@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Simulador cardiovascular 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../motor/estilo.css">
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1 id="mTitle">Simulador cardiovascular</h1>
+    <p id="mSub">Cargando el simulador…</p>
+    <div class="mods" id="mods" aria-label="Módulos"></div>
+  </div>
+  <button class="btn pri" id="cfgBtn" type="button">Configurar</button>
+</header>
+
+<main class="wrap">
+  <div class="left">
+    <section class="stage" aria-label="Vista 3D de la simulación">
+      <canvas id="gl"></canvas>
+      <div id="labels"></div>
+      <span class="tag" id="phase">Preparando</span>
+      <div class="err" id="err">No se pudo cargar la vista 3D en este navegador. El modelo y las curvas siguen funcionando abajo.</div>
+      <div class="zbar">
+        <button class="btn ic" id="zin" type="button" aria-label="Acercar">+</button>
+        <button class="btn ic" id="zout" type="button" aria-label="Alejar">−</button>
+        <button class="btn" id="xp" type="button" aria-pressed="false">Ampliar</button>
+      </div>
+      <button class="btn home" id="home" type="button" hidden>Vista general</button>
+      <div class="sbar">
+        <button class="btn" id="det" type="button">Detalle: Medio</button>
+        <button class="btn" id="slow" type="button" aria-pressed="false">Cámara lenta</button>
+        <button class="btn" id="play" type="button" aria-pressed="false">Pausar</button>
+      </div>
+    </section>
+    <section class="panel layp" aria-label="Capas y corte">
+      <div class="chead"><h3>Capas</h3><small>Toca una etiqueta en la escena para acercarte a ese órgano</small></div>
+      <div class="chips" id="layers"></div>
+      <div class="ctl" id="cutBox" hidden><label for="cut"><span id="cutLab">Corte</span><output id="cutO">0 %</output></label><input type="range" id="cut" min="0" max="100" step="1" value="0" style="--p:0%"><small>Corta de frente para ver el interior mientras late</small></div>
+    </section>
+    <section class="figs" id="figs" aria-label="Valores calculados"></section>
+    <section class="panel" aria-label="Curvas">
+      <h2>Curvas en tiempo real</h2>
+      <p class="sub">Últimos 4 segundos de simulación, como en un monitor.</p>
+      <div id="charts"></div>
+    </section>
+    <section class="panel" id="info"></section>
+  </div>
+  <aside class="right">
+    <section class="panel" aria-label="Controles en vivo">
+      <h2>Controles en vivo</h2>
+      <p class="sub">Cambia un valor y observa la escena, los números y las curvas al instante.</p>
+      <div class="chips" id="liveChips"></div>
+      <div id="sliders"></div>
+      <div class="row2"><button class="btn" id="reset" type="button">Volver a la configuración</button></div>
+      <p class="note" id="disc"></p>
+    </section>
+    <section class="panel" id="lessonsBox" aria-label="Experimentos guiados">
+      <h2>Experimentos guiados</h2>
+      <p class="sub">Predice qué va a pasar, prueba el cambio y luego mira la explicación.</p>
+      <div id="lessons"></div>
+    </section>
+  </aside>
+</main>
+<footer class="foot">
+  <details>
+    <summary>Créditos y licencias</summary>
+    <p>Vista 3D hecha con <a href="https://threejs.org">three.js</a> r128 (licencia MIT). Tipografías Inter e Inter Tight (licencia SIL Open Font). El modelo, los gráficos y la geometría del corazón y de las ramas fractales se programaron desde cero para este proyecto.</p>
+    <p>Ideas de referencia, sin copiar código, modelos ni diseño: anatomía por capas (BioDigital Human), acople eléctrico y mecánico del corazón (Living Heart Project), cámara e interacción cinematográfica (portafolio de Bruno Simon) y experimentos guiados (simulaciones PhET de la Universidad de Colorado).</p>
+  </details>
+</footer>
+
+<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+  <form class="sheet" id="setup" novalidate>
+    <h2 id="dTitle">Configura la simulación</h2>
+    <p class="lead" id="dLead"></p>
+    <fieldset><legend>Perfil</legend><div class="chips" id="setChips"></div><p class="desc" id="pdesc"></p></fieldset>
+    <div id="fgroups"></div>
+    <div class="est" id="est"></div>
+    <div class="sfoot">
+      <button class="btn" type="button" id="dCancel">Cancelar</button>
+      <button class="btn pri" type="submit">Iniciar simulación</button>
+    </div>
+  </form>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../../motor/engine.js"></script>
+<script src="modulo.js"></script>
+<script>Engine.boot('cardiovascular');</script>
+</body>
+</html>
