@@ -8,7 +8,7 @@ Simulación de una neurona piramidal de la capa 5 de la corteza, la célula que 
 
 | Parte | Cómo se modela |
 |---|---|
-| Forma de la neurona | 171 compartimentos: soma piramidal, dendrita apical con oblicuas y penacho, 6 árboles basales, cono axónico, segmento inicial, 9 internodos con mielina, 10 nodos de Ranvier y una colateral. Las ramas siguen la regla 3/2 de Rall (d₀^1,5 = Σ dᵢ^1,5) |
+| Forma de la neurona | 171 compartimentos: soma piramidal, dendrita apical con oblicuas y penacho, 6 árboles basales, cono axónico, segmento inicial, 9 internodos con mielina, 8 nodos de Ranvier y una colateral. Las ramas siguen la regla 3/2 de Rall (d₀^1,5 = Σ dᵢ^1,5) |
 | Cable | Ecuación del cable con Cm = 1 µF/cm² (0,025 en la mielina sana), resistencia interna 150 Ω·cm, resuelta con Euler implícito y el método de Hines (orden N, estable con cualquier paso) |
 | Sodio y potasio | Cinética de Traub y Miles con los ajustes corticales de Pospischil (2008). Cada zona tiene su densidad: 80 mS/cm² en el soma, 400 en el segmento inicial, 1600 en los nodos y menos de 15 en las dendritas |
 | Adaptación | Corriente M (Yamada, 1989) y corriente SK activada por calcio |
@@ -39,7 +39,7 @@ Con 0,7 nA en el soma: 15 a 16 disparos por segundo con adaptación, umbral cerc
 ## Escena 3D
 
 - Escala: 1 unidad de la escena = 100 µm. Al acercarte se puede llegar hasta una espina dendrítica.
-- El color de la membrana es su voltaje en tiempo real: azul en reposo (−70 mV), magenta al despolarizarse y amarillo en el pico del impulso. La capa "Calcio" pinta de verde el calcio dentro de la célula.
+- El color de la membrana es su voltaje en tiempo real: azul en reposo (−70 mV), magenta cerca del umbral, naranja al despolarizarse y amarillo en el pico del impulso. La capa "Calcio" pinta de verde el calcio dentro de la célula.
 - La mielina se ve como manguitos blancos con un oligodendrocito; al bajarla, los manguitos se deshacen. Los nodos de Ranvier brillan cuando pasa el impulso.
 - Cada sinapsis es un botón que destella cuando libera: naranja las excitatorias, azul las inhibitorias. Los impulsos de la red viajan por los axones como puntos de luz.
 - El corte del soma muestra el núcleo, el nucléolo, el retículo endoplásmico, el aparato de Golgi y las mitocondrias.

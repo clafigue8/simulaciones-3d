@@ -451,7 +451,7 @@ Engine.register({
    </div></div>
   <p class="note">La neurona está dividida en 171 compartimentos: soma, dendritas basales y apical con 6 árboles basales que cumplen la regla 3/2 de Rall, cono axónico, segmento inicial con mucho sodio (ahí nace el impulso), 9 internodos con mielina y 8 nodos de Ranvier. Cada paso resuelve la ecuación del cable con el método implícito de Hines, el mismo que usa el programa NEURON.</p>
   <p class="note">Canales: sodio y potasio de Hodgkin y Huxley con la cinética cortical de Traub y Miles, corriente M y canal SK (adaptación), calcio tipo L en las dendritas. Sinapsis AMPA, NMDA con bloqueo por magnesio y GABA-A, con liberación al azar y depresión por uso. Las 48 neuronas vecinas son 36 piramidales y 12 interneuronas en cesta, candelabro y Martinotti, cada una con 4 sinapsis sobre la neurona.</p>
-  <p class="note">En la vista 3D, el color de la membrana es el voltaje: azul en reposo, verde azulado cerca del umbral y amarillo blanco en el pico del impulso. Con la velocidad automática el tiempo se frena en cada impulso para que lo veas nacer en el segmento inicial, saltar de nodo en nodo y regresar por las dendritas.</p>`;},
+  <p class="note">En la vista 3D, el color de la membrana es el voltaje: azul en reposo, magenta cerca del umbral, naranja al despolarizarse y amarillo en el pico del impulso. Con la velocidad automática el tiempo se frena en cada impulso para que lo veas nacer en el segmento inicial, saltar de nodo en nodo y regresar por las dendritas.</p>`;},
  scene
 });
 })();
