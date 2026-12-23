@@ -1,6 +1,6 @@
 # Créditos y licencias
 
-Simulador cardiovascular 3D, prototipo educativo. Última revisión: 23 de diciembre de 2026 (versión 4).
+Simulaciones 3D, prototipo educativo (módulos cardiovascular y neuronal). Última revisión: 23 de diciembre de 2026.
 
 ## Código y recursos de terceros que usa la página
 
@@ -18,6 +18,20 @@ La licencia MIT permite uso comercial, modificación y distribución, siempre qu
 - Geometría del corazón, aurículas y orejuelas, aorta con su arco y 3 ramas, tronco pulmonar, venas cavas y pulmonares, coronarias, cavidades y árboles vasculares fractales (ley de Murray).
 - Texturas: el mapa de fibra muscular, el color por zonas y la grasa de los surcos se generan por código. No se usan imágenes, modelos 3D ni mapas de entorno de terceros.
 - Motor común con módulos enchufables, gráficos, cámara, capas, corte y experimentos guiados.
+- Módulo neuronal: la neurona de 171 compartimentos, su morfología, el solucionador del cable, los canales, las sinapsis, la red de 48 neuronas, la mielina, los orgánulos, la lupa de canales y los sombreadores de color por voltaje. No usa morfologías reconstruidas de bases de datos ni código de simuladores existentes.
+
+## Ecuaciones tomadas de la literatura científica (módulo neuronal)
+
+Las ecuaciones de un artículo científico no tienen dueño; se programaron desde cero a partir de los artículos:
+
+- Hodgkin, A. L. y Huxley, A. F. (1952). Modelo de canales de sodio y potasio.
+- Traub, R. D. y Miles, R. (1991), con los ajustes corticales de Pospischil, M. y colaboradores (2008). Cinética de Na⁺ y K⁺ de neuronas de la corteza.
+- Yamada, W. M., Koch, C. y Adams, P. R. (1989). Corriente M (potasio lento).
+- Reuveni, I. y colaboradores (1993). Canal de calcio tipo L.
+- Jahr, C. E. y Stevens, C. F. (1990). Bloqueo del NMDA por magnesio.
+- Tsodyks, M. y Markram, H. (1997). Depresión sináptica a corto plazo.
+- Hines, M. (1984). Método para resolver el cable ramificado.
+- Rall, W. Teoría del cable y regla de los diámetros 3/2.
 
 ## Proyectos tomados solo como inspiración
 
@@ -28,6 +42,8 @@ De estos proyectos se tomaron ideas generales de diseño y de enseñanza. No se 
 - Portafolio de Bruno Simon (propietario): idea de cámara suave y presentación cinematográfica.
 - Fluid Simulation de Pavel Dobryakov (MIT): idea de partículas con brillo; no se usó su código.
 - Simulaciones PhET, Universidad de Colorado Boulder: idea de experimentos guiados de predecir, probar y explicar.
+- Simulador NEURON (Yale, licencia BSD): idea de dividir la neurona en compartimentos; no se usó su código.
+- Blue Brain Project (EPFL) y NeuroMorpho.Org: idea de mostrar neuronas piramidales con su forma real; no se usaron sus reconstrucciones ni sus datos.
 
 ## Regla para módulos nuevos
 
@@ -38,6 +54,7 @@ Antes de agregar código, modelos o texturas de otra persona, revisar la licenci
 
 - `motor/engine.js` y `motor/estilo.css`: motor común, escrito desde cero.
 - `modulos/cardiovascular/modulo.js`: módulo cardiovascular, escrito desde cero.
+- `modulos/neuronal/modelo.js` y `modulos/neuronal/modulo.js`: módulo neuronal, escrito desde cero.
 - `capturas/`: imágenes generadas con el propio simulador.
 
 ## Derechos sobre el trabajo propio

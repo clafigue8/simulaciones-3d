@@ -1,6 +1,6 @@
 # Sensores en vivo
 
-El módulo cardiovascular se conecta a sensores por Bluetooth Low Energy con la API Web Bluetooth del navegador. Cuando un sensor está conectado, sus valores reemplazan a los controles deslizantes, que se marcan "En vivo". Al desconectarlo, los controles vuelven a quedar libres.
+Los módulos cardiovascular y neuronal se conectan a sensores por Bluetooth Low Energy con la API Web Bluetooth del navegador. Cuando un sensor está conectado, sus valores reemplazan a los controles deslizantes, que se marcan "En vivo". Al desconectarlo, los controles vuelven a quedar libres.
 
 Los datos se quedan en el dispositivo: la página no los envía a ningún servidor.
 
@@ -16,7 +16,7 @@ Los datos se quedan en el dispositivo: la página no los envía a ningún servid
 
 La página tiene que abrirse por `https` (GitHub Pages ya lo usa) o desde `localhost`. Cada sensor tiene un botón **Demostración** que manda datos simulados por el mismo camino, para probar todo sin hardware.
 
-## Sensores incluidos
+## Sensores del módulo cardiovascular
 
 | Sensor | Servicio Bluetooth | Qué cambia en el modelo |
 |---|---|---|
@@ -113,6 +113,140 @@ void loop() {
 ```
 
 Este código no se ha probado en una placa real. Si el trazo sale invertido, intercambia los electrodos de los brazos.
+
+## Sensores del módulo neuronal
+
+| Sensor | Servicio Bluetooth | Qué cambia en el modelo |
+|---|---|---|
+| Músculo propio (ESP32 + sensor EMG) | Servicio propio, ver abajo | Tu actividad muscular controla cuántos impulsos manda la red a la neurona: aprieta el puño y la neurona dispara más |
+| Perilla de corriente (ESP32 + potenciómetro) | Servicio propio, ver abajo | La corriente que el electrodo inyecta en el soma, de 0 a 3 nA |
+| Termómetro Bluetooth | Termómetro de salud estándar (0x1809) | La temperatura del modelo, que cambia la velocidad de los canales iónicos |
+
+### Sensor muscular con ESP32
+
+Sirve cualquier módulo EMG con salida analógica de 0 a 3,3 V, por ejemplo uno basado en el amplificador AD8226 o INA128. Si tu módulo da la envolvente (la señal ya rectificada) también funciona, porque la página calcula la envolvente de todos modos.
+
+| Módulo EMG | ESP32 |
+|---|---|
+| GND | GND |
+| VCC (3,3 V; revisa el voltaje que pide tu módulo) | 3V3 |
+| SIG o OUT | GPIO 34 |
+
+Electrodos: dos sobre el músculo del antebrazo (separados unos 2 cm, a lo largo del músculo) y el de referencia sobre el hueso del codo.
+
+Seguridad: igual que con el ECG, el módulo EMG no es un equipo médico. Alimenta el ESP32 con una batería o un banco de energía mientras tengas los electrodos puestos; nunca con una computadora enchufada a la pared ni con un cargador.
+
+Protocolo:
+
+- Servicio: `b4649686-36ab-4b5d-85d3-7394795e25db`
+- Característica con notificaciones: `b4649687-36ab-4b5d-85d3-7394795e25db`
+- Cada notificación trae 10 muestras `uint16` en little-endian, tomadas a 500 Hz, con el valor crudo del ADC (0 a 4095). El valor `0xFFFF` significa que un electrodo está suelto (si tu módulo no lo detecta, nunca lo mandes).
+
+La página quita la línea base, rectifica, suaviza y se ajusta sola a la fuerza de tu músculo: en reposo la red queda casi apagada y con el puño apretado sube hasta el 180 %.
+
+```cpp
+#include <BLEDevice.h>
+#include <BLEServer.h>
+#include <BLE2902.h>
+
+#define SERVICE_UUID "b4649686-36ab-4b5d-85d3-7394795e25db"
+#define CHAR_UUID    "b4649687-36ab-4b5d-85d3-7394795e25db"
+
+const int PIN_EMG = 34;
+BLECharacteristic *emgChar;
+volatile bool conectado = false;
+uint16_t paquete[10];
+int n = 0;
+unsigned long siguiente = 0;
+
+class Callbacks : public BLEServerCallbacks {
+  void onConnect(BLEServer *s) { conectado = true; }
+  void onDisconnect(BLEServer *s) { conectado = false; s->startAdvertising(); }
+};
+
+void setup() {
+  analogReadResolution(12);
+  BLEDevice::init("EMG-ESP32");
+  BLEServer *servidor = BLEDevice::createServer();
+  servidor->setCallbacks(new Callbacks());
+  BLEService *servicio = servidor->createService(SERVICE_UUID);
+  emgChar = servicio->createCharacteristic(CHAR_UUID, BLECharacteristic::PROPERTY_NOTIFY);
+  emgChar->addDescriptor(new BLE2902());
+  servicio->start();
+  BLEAdvertising *anuncio = BLEDevice::getAdvertising();
+  anuncio->addServiceUUID(SERVICE_UUID);
+  anuncio->start();
+  siguiente = micros();
+}
+
+void loop() {
+  if ((long)(micros() - siguiente) < 0) return;
+  siguiente += 2000;  // 500 Hz
+
+  paquete[n++] = analogRead(PIN_EMG);
+
+  if (n == 10) {
+    if (conectado) {
+      emgChar->setValue((uint8_t *)paquete, sizeof(paquete));
+      emgChar->notify();
+    }
+    n = 0;
+  }
+}
+```
+
+### Perilla de corriente con ESP32
+
+Un potenciómetro de 10 kΩ: un extremo a 3V3, el otro a GND y el pin del centro a GPIO 35.
+
+- Servicio: `15b4da0a-3c23-48d8-b5f0-ffcf5fd88952`
+- Característica con notificaciones: `15b4da0b-3c23-48d8-b5f0-ffcf5fd88952`
+- Cada notificación trae un `uint16` en little-endian con el valor del ADC (0 a 4095). La página lo convierte en 0 a 3 nA.
+
+```cpp
+#include <BLEDevice.h>
+#include <BLEServer.h>
+#include <BLE2902.h>
+
+#define SERVICE_UUID "15b4da0a-3c23-48d8-b5f0-ffcf5fd88952"
+#define CHAR_UUID    "15b4da0b-3c23-48d8-b5f0-ffcf5fd88952"
+
+const int PIN_POT = 35;
+BLECharacteristic *potChar;
+volatile bool conectado = false;
+float suave = 0;
+
+class Callbacks : public BLEServerCallbacks {
+  void onConnect(BLEServer *s) { conectado = true; }
+  void onDisconnect(BLEServer *s) { conectado = false; s->startAdvertising(); }
+};
+
+void setup() {
+  analogReadResolution(12);
+  BLEDevice::init("Perilla-ESP32");
+  BLEServer *servidor = BLEDevice::createServer();
+  servidor->setCallbacks(new Callbacks());
+  BLEService *servicio = servidor->createService(SERVICE_UUID);
+  potChar = servicio->createCharacteristic(CHAR_UUID, BLECharacteristic::PROPERTY_NOTIFY);
+  potChar->addDescriptor(new BLE2902());
+  servicio->start();
+  BLEAdvertising *anuncio = BLEDevice::getAdvertising();
+  anuncio->addServiceUUID(SERVICE_UUID);
+  anuncio->start();
+}
+
+void loop() {
+  suave += (analogRead(PIN_POT) - suave) * 0.2;  // quita el ruido del ADC
+  uint16_t valor = (uint16_t)suave;
+  if (conectado) {
+    potChar->setValue((uint8_t *)&valor, 2);
+    potChar->notify();
+  }
+  delay(50);  // 20 veces por segundo
+}
+```
+
+Estos dos programas no se han probado en una placa real.
 
 ## Agregar un sensor a otro módulo
 

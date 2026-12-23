@@ -27,7 +27,7 @@
       layers:[{id,name,on}], setLayer(id,on),             capas que se encienden y apagan
       cut:{label,center:[x,y,z],depth},                   corte frontal con el plano clip
       start:{t:[x,y,z],z},                                vista inicial (opcional)
-      view:{w,h,cy}, setDetail(nivel), update(m, P, dt, simDt) }
+      view:{w,h,cy}, zoom:[mín,máx] (opcional), setDetail(nivel), update(m, P, dt, simDt) }
 
   Utilidades compartidas (Engine.util): rng con semilla, murrayTree (árbol fractal que
   cumple la ley de Murray r³ = r1³ + r2³ con los ángulos óptimos de bifurcación) y
@@ -200,7 +200,7 @@ function build3D(){
  const clip=new T.Plane(new T.Vector3(0,0,-1),1e3);
  const S=mod.scene(T,root,{clip});
  S.setDetail?.(detail);
- const vw=S.view||{w:3,h:3,cy:0};
+ const vw=S.view||{w:3,h:3,cy:0},ZL=S.zoom||[.3,1.6];   // un módulo puede pedir más acercamiento (zoom:[mín,máx])
 
  // capas y corte
  const lay=S.layers||[];
@@ -228,12 +228,12 @@ function build3D(){
   if(ptr.size===1)drag={x:e.clientX,y:e.clientY,ry:G.ry,rx:G.rx};
   if(ptr.size===2){const [a,b]=[...ptr.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),z:G.z};drag=null;}});
  addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(pinch&&ptr.size>=2){const [a,b]=[...ptr.values()];G.z=clamp(pinch.z*pinch.d/Math.max(20,Math.hypot(a.x-b.x,a.y-b.y)),.3,1.6);}
+  if(pinch&&ptr.size>=2){const [a,b]=[...ptr.values()];G.z=clamp(pinch.z*pinch.d/Math.max(20,Math.hypot(a.x-b.x,a.y-b.y)),ZL[0],ZL[1]);}
   else if(drag){G.ry=drag.ry+(e.clientX-drag.x)*.008;G.rx=clamp(drag.rx+(e.clientY-drag.y)*.004,-.6,.6);}});
  const up=e=>{ptr.delete(e.pointerId);if(ptr.size<2)pinch=null;if(ptr.size===0)drag=null;};
  addEventListener('pointerup',up);addEventListener('pointercancel',up);
- cv.addEventListener('wheel',e=>{if(!(e.ctrlKey||document.body.classList.contains('xp')))return;e.preventDefault();G.z=clamp(G.z*Math.exp(e.deltaY*.0015),.3,1.6);},{passive:false});
- $('zin').onclick=()=>{G.z=clamp(G.z*.75,.3,1.6);};$('zout').onclick=()=>{G.z=clamp(G.z/.75,.3,1.6);};
+ cv.addEventListener('wheel',e=>{if(!(e.ctrlKey||document.body.classList.contains('xp')))return;e.preventDefault();G.z=clamp(G.z*Math.exp(e.deltaY*.0015),ZL[0],ZL[1]);},{passive:false});
+ $('zin').onclick=()=>{G.z=clamp(G.z*.75,ZL[0],ZL[1]);};$('zout').onclick=()=>{G.z=clamp(G.z/.75,ZL[0],ZL[1]);};
  $('xp').onclick=()=>{const on=!document.body.classList.contains('xp');document.body.classList.toggle('xp',on);$('xp').textContent=on?'Cerrar':'Ampliar';$('xp').setAttribute('aria-pressed',String(on));};
 
  let baseDist=10;
@@ -247,6 +247,7 @@ function build3D(){
   root.rotation.set(C.rx,C.ry,0);root.updateMatrix();
   tmp.copy(C.t).applyEuler(root.rotation);root.position.copy(tmp).negate();
   cam.position.set(0,0,baseDist*C.z);cam.lookAt(0,0,0);
+  const nr=clamp(baseDist*C.z*.02,.0004,.1);if(Math.abs(nr-cam.near)>nr*.05){cam.near=nr;cam.far=Math.max(100,baseDist*4);cam.updateProjectionMatrix();}
   root.updateMatrixWorld();
   if(S.cut){tmp2.set(...S.cut.center).applyMatrix4(root.matrixWorld);clip.constant=cutV<=0?1e3:tmp2.z+S.cut.depth*(1-2*cutV);}
   S.update(m,P,dt,sdt);ren.render(scene,cam);
