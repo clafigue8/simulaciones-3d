@@ -322,7 +322,7 @@ function demoSensor(s){
  sensUI(s,'demo','Demostración: datos simulados, sin sensor real.');
 }
 function buildSensors(){
- const S=mod.sensors||[],box=$('sensBox');if(!box)return;box.hidden=!S.length;if(!S.length)return;
+ const S=mod.sensors||[],box=$('sensBox');if(!box)return;box.hidden=!S.length;const sb=$('sensBtn');if(sb){sb.hidden=!S.length;sb.onclick=()=>box.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});}if(!S.length)return;
  const bt=!!navigator.bluetooth;
  $('sensNote').textContent=bt?'Los datos de los sensores se quedan en este dispositivo; la página no los envía a ningún lado.'
   :'Este navegador no deja que las páginas usen Bluetooth. En iPhone, Safari y Chrome no lo permiten: abre esta página en un navegador con Web Bluetooth, como Bluefy, o en Chrome en Android o en la computadora. Mientras tanto, prueba las demostraciones.';
