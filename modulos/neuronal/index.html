@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../motor/estilo.css">
 </head>
-<body class="app">
+<body class="app clean">
 <main class="app">
   <section class="stage" aria-label="Vista 3D de la simulación">
     <div class="ttl">
@@ -22,15 +22,19 @@
       <div id="labels"></div>
       <div class="err" id="err">No se pudo cargar la vista 3D en este navegador. El modelo y las curvas siguen funcionando en el panel.</div>
       <div class="zbar">
+        <button class="btn" id="names" type="button" aria-pressed="false">Nombres</button>
         <button class="btn ic" id="zin" type="button" aria-label="Acercar">+</button>
         <button class="btn ic" id="zout" type="button" aria-label="Alejar">−</button>
-        <button class="btn" id="xp" type="button" aria-pressed="false">Ampliar</button>
+        <button class="btn ic" id="xp" type="button" aria-pressed="false" aria-label="Pantalla completa">⤢</button>
       </div>
       <button class="btn home" id="home" type="button" hidden>Vista general</button>
+      <div class="pcard" id="pcard" hidden role="dialog" aria-labelledby="pcT">
+        <b id="pcT"></b><p id="pcX"></p>
+        <div class="row2"><button class="btn" id="pcMore" type="button" hidden>Más</button></div>
+        <button class="x" id="pcClose" type="button" aria-label="Cerrar">✕</button>
+      </div>
       <div class="sbar">
-        <button class="btn" id="det" type="button">Detalle: Medio</button>
-        <button class="btn" id="slow" type="button" aria-pressed="false">Cámara lenta</button>
-        <button class="btn" id="play" type="button" aria-pressed="false">Pausar</button>
+        <button class="btn ic" id="play" type="button" aria-pressed="false" aria-label="Pausar">❚❚</button>
       </div>
   </section>
   <aside class="side" id="side" aria-label="Datos y controles">
@@ -48,7 +52,8 @@
       </section>
       <section class="panel" id="info"></section>
       <section class="panel layp" aria-label="Capas y corte">
-        <div class="chead"><h3>Capas</h3><small>Toca una etiqueta para acercarte; pellizca para llegar hasta una espina</small></div>
+        <div class="chead"><h3>Vista</h3><small>Toca una pieza de la neurona para ver qué es y para qué sirve</small></div>
+        <div class="row2"><button class="btn" id="det" type="button">Detalle: Medio</button><button class="btn" id="slow" type="button" aria-pressed="false">Cámara lenta</button><a class="btn lnk" href="../cerebro/">Ver el cerebro por zonas</a></div>
         <div class="chips" id="layers"></div>
         <div class="ctl" id="cutBox" hidden><label for="cut"><span id="cutLab">Corte</span><output id="cutO">0 %</output></label><input type="range" id="cut" min="0" max="100" step="1" value="0" style="--p:0%"><small>Corta el soma para ver el núcleo y los orgánulos</small></div>
       </section>

@@ -248,6 +248,88 @@ void loop() {
 
 Estos dos programas no se han probado en una placa real.
 
+## Sensores del módulo cerebro
+
+| Sensor | Servicio Bluetooth | Qué cambia en el modelo |
+|---|---|---|
+| EEG de un canal (ESP32 + amplificador de biopotenciales) | Servicio propio, ver abajo | Tus ondas reales aparecen en la curva de la nuca. Si predomina el alfa (ojos cerrados), el modelo pasa a "relajado"; si no, a "ojos abiertos" |
+| Pulso cardíaco (banda de pecho o reloj) | Frecuencia cardíaca estándar (0x180D) | El nivel de alerta: con el pulso alto trabajan más la amígdala, el hipotálamo, el tálamo y el tronco |
+
+### EEG de un canal con ESP32
+
+Sirve un módulo de biopotenciales de un canal con salida analógica de 0 a 3,3 V que tenga ganancia suficiente para EEG (cerca de 1000 o más) y filtro de 0,5 a 40 Hz. Por ejemplo, un módulo EXG de un canal o un amplificador de instrumentación con una etapa de ganancia extra. Un módulo de ECG como el AD8232 también funciona si su filtro deja pasar de 8 a 30 Hz, aunque con más ruido.
+
+| Módulo | ESP32 |
+|---|---|
+| GND | GND |
+| VCC (3,3 V; revisa el voltaje que pide tu módulo) | 3V3 |
+| OUT | GPIO 34 |
+
+Electrodos: uno en la nuca, un poco arriba de donde empieza el cabello (sobre el lóbulo occipital, posición O1, Oz u O2), uno detrás de la oreja (referencia) y el de tierra en el otro lóbulo de la oreja o detrás de la otra oreja. Con gel o pasta conductora.
+
+Seguridad: no es un equipo médico. Alimenta el ESP32 con una batería o un banco de energía mientras tengas los electrodos puestos; nunca con una computadora enchufada a la pared ni con un cargador.
+
+Prueba: siéntate quieta, cierra los ojos 10 segundos y luego ábrelos. Con los ojos cerrados debe aparecer el ritmo alfa, de unos 10 Hz, y al abrirlos debe bajar. Moverte, apretar la mandíbula o parpadear mete ruido grande.
+
+Protocolo:
+
+- Servicio: `f41a2ff1-cbf7-43d0-9e95-17f10b40db46`
+- Característica con notificaciones: `6560568b-11e7-40e8-b0f1-1023903a6e46`
+- Cada notificación trae 10 muestras `uint16` en little-endian, tomadas a 250 Hz, con el valor crudo del ADC (0 a 4095). El valor `0xFFFF` significa que un electrodo está suelto (si tu módulo no lo detecta, nunca lo mandes).
+
+La página quita la línea base y compara la potencia de la banda alfa (8 a 13 Hz) con la de beta (13 a 30 Hz). Este código no se ha probado con un circuito real; revísalo antes de conectarte.
+
+```cpp
+#include <BLEDevice.h>
+#include <BLEServer.h>
+#include <BLE2902.h>
+
+#define SERVICE_UUID "f41a2ff1-cbf7-43d0-9e95-17f10b40db46"
+#define CHAR_UUID    "6560568b-11e7-40e8-b0f1-1023903a6e46"
+
+const int PIN_EEG = 34;
+BLECharacteristic *eegChar;
+volatile bool conectado = false;
+uint16_t paquete[10];
+int n = 0;
+unsigned long siguiente = 0;
+
+class Callbacks : public BLEServerCallbacks {
+  void onConnect(BLEServer *s) { conectado = true; }
+  void onDisconnect(BLEServer *s) { conectado = false; s->startAdvertising(); }
+};
+
+void setup() {
+  analogReadResolution(12);
+  BLEDevice::init("EEG-ESP32");
+  BLEServer *servidor = BLEDevice::createServer();
+  servidor->setCallbacks(new Callbacks());
+  BLEService *servicio = servidor->createService(SERVICE_UUID);
+  eegChar = servicio->createCharacteristic(CHAR_UUID, BLECharacteristic::PROPERTY_NOTIFY);
+  eegChar->addDescriptor(new BLE2902());
+  servicio->start();
+  BLEAdvertising *anuncio = BLEDevice::getAdvertising();
+  anuncio->addServiceUUID(SERVICE_UUID);
+  anuncio->start();
+  siguiente = micros();
+}
+
+void loop() {
+  if ((long)(micros() - siguiente) < 0) return;
+  siguiente += 4000;  // 250 Hz
+
+  paquete[n++] = analogRead(PIN_EEG);
+
+  if (n == 10) {
+    if (conectado) {
+      eegChar->setValue((uint8_t *)paquete, sizeof(paquete));
+      eegChar->notify();
+    }
+    n = 0;
+  }
+}
+```
+
 ## Agregar un sensor a otro módulo
 
 En `modulo.js`, agrega una lista `sensors` con objetos que tengan `id`, `name`, `desc`, `service`, `char`, `parse(dataView, live)`, `apply(valores, P)`, `show(valores)` y, si quieres, `demo:{ms, gen}`. El motor se encarga de conectar, bloquear los controles y mostrar el estado. Por ejemplo, una subestación podría leer un medidor de corriente con un ESP32 y el mismo protocolo.

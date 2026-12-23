@@ -1,6 +1,6 @@
 # Créditos y licencias
 
-Simulaciones 3D, prototipo educativo (módulos cardiovascular y neuronal). Última revisión: 23 de diciembre de 2026.
+Simulaciones 3D, prototipo educativo (módulos cardiovascular, neuronal y cerebro). Última revisión: 23 de diciembre de 2026.
 
 ## Código y recursos de terceros que usa la página
 
@@ -19,6 +19,14 @@ La licencia MIT permite uso comercial, modificación y distribución, siempre qu
 - Texturas: el mapa de fibra muscular, el color por zonas y la grasa de los surcos se generan por código. No se usan imágenes, modelos 3D ni mapas de entorno de terceros.
 - Motor común con módulos enchufables, gráficos, cámara, capas, corte y experimentos guiados.
 - Módulo neuronal: la neurona de 171 compartimentos, su morfología, el solucionador del cable, los canales, las sinapsis, la red de 48 neuronas, la mielina, los orgánulos, la lupa de canales y los sombreadores de color por voltaje. No usa morfologías reconstruidas de bases de datos ni código de simuladores existentes.
+
+- Módulo cerebro: la forma de los hemisferios (superficie implícita, proyección y relajación de la malla), el ruido de gradiente para las circunvoluciones, el surco central, la cisura lateral, el reparto en zonas, el cerebelo con folias, el tronco, las estructuras profundas, las fichas de cada zona y el modelo de actividad. No usa modelos 3D, atlas digitales ni imágenes de terceros.
+
+## Ecuaciones tomadas de la literatura científica (módulo cerebro)
+
+- Jansen, B. H. y Rit, V. G. (1995). Modelo de masa neuronal de una columna de corteza, basado en Lopes da Silva, F. H. y colaboradores (1974).
+- David, O. y Friston, K. J. (2003). Acoplamiento entre columnas y ritmos de varias bandas.
+- Berger, H. (1929). Ritmo alfa y su bloqueo al abrir los ojos, usado para calibrar.
 
 ## Ecuaciones tomadas de la literatura científica (módulo neuronal)
 
@@ -43,6 +51,7 @@ De estos proyectos se tomaron ideas generales de diseño y de enseñanza. No se 
 - Fluid Simulation de Pavel Dobryakov (MIT): idea de partículas con brillo; no se usó su código.
 - Simulaciones PhET, Universidad de Colorado Boulder: idea de experimentos guiados de predecir, probar y explicar.
 - Simulador NEURON (Yale, licencia BSD): idea de dividir la neurona en compartimentos; no se usó su código.
+- Atlas anatómicos clásicos (Brodmann, Penfield) y modelos de cerebro desmontables de anatomía: idea de las zonas y de separar los lóbulos; no se copió ningún dibujo ni modelo.
 - Blue Brain Project (EPFL) y NeuroMorpho.Org: idea de mostrar neuronas piramidales con su forma real; no se usaron sus reconstrucciones ni sus datos.
 
 ## Regla para módulos nuevos
@@ -55,6 +64,7 @@ Antes de agregar código, modelos o texturas de otra persona, revisar la licenci
 - `motor/engine.js` y `motor/estilo.css`: motor común, escrito desde cero.
 - `modulos/cardiovascular/modulo.js`: módulo cardiovascular, escrito desde cero.
 - `modulos/neuronal/modelo.js` y `modulos/neuronal/modulo.js`: módulo neuronal, escrito desde cero.
+- `modulos/cerebro/modelo.js` y `modulos/cerebro/modulo.js`: módulo cerebro, escrito desde cero.
 - `capturas/`: imágenes generadas con el propio simulador.
 
 ## Derechos sobre el trabajo propio

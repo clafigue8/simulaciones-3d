@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<!-- Cerebro por zonas 3D. Copyright (c) 2026 Claudia Isabel Figueroa. Todos los derechos reservados. -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cerebro por zonas 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../motor/estilo.css">
+</head>
+<body class="app clean">
+<main class="app">
+  <section class="stage" aria-label="Vista 3D de la simulación">
+    <div class="ttl">
+      <h1 id="mTitle">Cerebro por zonas</h1>
+      <p id="mSub">Cargando el simulador…</p>
+      <span class="tag" id="phase">Preparando</span>
+    </div>
+      <canvas id="gl"></canvas>
+      <div id="labels"></div>
+      <div class="err" id="err">No se pudo cargar la vista 3D en este navegador. El modelo y las curvas siguen funcionando en el panel.</div>
+      <div class="zbar">
+        <button class="btn" id="names" type="button" aria-pressed="false">Nombres</button>
+        <button class="btn ic" id="zin" type="button" aria-label="Acercar">+</button>
+        <button class="btn ic" id="zout" type="button" aria-label="Alejar">−</button>
+        <button class="btn ic" id="xp" type="button" aria-pressed="false" aria-label="Pantalla completa">⤢</button>
+      </div>
+      <button class="btn home" id="home" type="button" hidden>Vista general</button>
+      <div class="pcard" id="pcard" hidden role="dialog" aria-labelledby="pcT">
+        <b id="pcT"></b><p id="pcX"></p>
+        <div class="row2"><button class="btn" id="pcMore" type="button" hidden>Más</button></div>
+        <button class="x" id="pcClose" type="button" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="sbar">
+        <button class="btn ic" id="play" type="button" aria-pressed="false" aria-label="Pausar">❚❚</button>
+      </div>
+  </section>
+  <aside class="side" id="side" aria-label="Datos y controles">
+    <button class="grab" id="grab" type="button" aria-expanded="false" aria-controls="sbody"><span aria-hidden="true"></span>Datos y controles</button>
+    <div class="acts">
+      <button class="btn pri" id="cfgBtn" type="button">Simular</button>
+      <button class="btn" id="sensBtn" type="button" hidden>Bluetooth</button>
+    </div>
+    <div class="sbody" id="sbody">
+      <section class="figs" id="figs" aria-label="Valores calculados"></section>
+      <section class="panel" aria-label="Curvas">
+        <h2>Curvas en tiempo real</h2>
+        <p class="sub">Últimos 4 segundos de simulación, como en un monitor.</p>
+        <div id="charts"></div>
+      </section>
+      <section class="panel" id="info"></section>
+      <section class="panel layp" aria-label="Capas y corte">
+        <div class="chead"><h3>Vista</h3><small>Toca una zona del cerebro para ver qué es y para qué sirve</small></div>
+        <div class="row2"><button class="btn" id="det" type="button">Detalle: Medio</button><button class="btn" id="slow" type="button" aria-pressed="false">Cámara lenta</button><a class="btn lnk" href="../neuronal/">Ver una neurona por dentro</a></div>
+        <div class="chips" id="layers"></div>
+        <div class="ctl" id="cutBox" hidden><label for="cut"><span id="cutLab">Corte</span><output id="cutO">0 %</output></label><input type="range" id="cut" min="0" max="100" step="1" value="0" style="--p:0%"><small>Corta el cerebro para ver el tálamo, el hipocampo y los ganglios basales</small></div>
+      </section>
+      <section class="panel" aria-label="Controles en vivo">
+        <h2>Controles en vivo</h2>
+        <p class="sub">Cambia un valor y observa la escena, los números y las curvas al instante.</p>
+        <div class="chips" id="liveChips"></div>
+        <div id="sliders"></div>
+        <div class="row2"><button class="btn" id="reset" type="button">Volver a la configuración</button></div>
+        <p class="note" id="disc"></p>
+      </section>
+      <section class="panel" id="sensBox" aria-label="Sensores en vivo" hidden>
+        <h2>Sensores en vivo</h2>
+        <p class="sub">Conecta un sensor por Bluetooth y el modelo usa tus valores reales en lugar de los controles.</p>
+        <p class="note" id="sensNote"></p>
+        <div id="sensList"></div>
+      </section>
+      <section class="panel" id="lessonsBox" aria-label="Experimentos guiados">
+        <h2>Experimentos guiados</h2>
+        <p class="sub">Predice qué va a pasar, prueba el cambio y luego mira la explicación.</p>
+        <div id="lessons"></div>
+      </section>
+      <section class="panel"><div class="mods" id="mods" aria-label="Módulos"></div></section>
+    <footer class="foot">
+      <details>
+        <summary>Créditos y licencias</summary>
+        <p>Vista 3D hecha con <a href="https://threejs.org">three.js</a> r128 (licencia MIT). Tipografías Inter e Inter Tight (licencia SIL Open Font). La forma del cerebro, sus circunvoluciones, las zonas, el ruido procedural y el modelo de actividad se programaron desde cero para este proyecto; no se usó ningún modelo 3D de terceros.</p>
+        <p>Ecuaciones tomadas de artículos científicos, sin copiar código: modelo de masa neuronal de Jansen y Rit (1995), basado en Lopes da Silva (1974), con el acoplamiento entre zonas de David y Friston (2003). Las zonas que participan en cada tarea siguen lo publicado en estudios de EEG y neuroimagen funcional.</p>
+        <p>Ideas de referencia, sin copiar código, modelos ni diseño: atlas anatómicos clásicos (Brodmann, Penfield) y experimentos guiados de PhET (Universidad de Colorado).</p>
+      </details>
+      <p class="cr">© 2026 Claudia Isabel Figueroa. Todos los derechos reservados.</p>
+    </footer>
+    </div>
+  </aside>
+</main>
+
+<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+  <form class="sheet" id="setup" novalidate>
+    <h2 id="dTitle">Configura la simulación</h2>
+    <p class="lead" id="dLead"></p>
+    <fieldset><legend>Perfil</legend><div class="chips" id="setChips"></div><p class="desc" id="pdesc"></p></fieldset>
+    <div id="fgroups"></div>
+    <div class="est" id="est"></div>
+    <div class="sfoot">
+      <button class="btn" type="button" id="dCancel">Cancelar</button>
+      <button class="btn pri" type="submit">Iniciar simulación</button>
+    </div>
+  </form>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../../motor/engine.js"></script>
+<script src="modelo.js"></script>
+<script src="modulo.js"></script>
+<script>Engine.boot('cerebro');</script>
+</body>
+</html>

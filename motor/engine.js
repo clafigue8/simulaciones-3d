@@ -27,7 +27,11 @@
       layers:[{id,name,on}], setLayer(id,on),             capas que se encienden y apagan
       cut:{label,center:[x,y,z],depth},                   corte frontal con el plano clip
       start:{t:[x,y,z],z},                                vista inicial (opcional)
-      view:{w,h,cy}, zoom:[mín,máx] (opcional), setDetail(nivel), update(m, P, dt, simDt) }
+      view:{w,h,cy}, zoom:[mín,máx] (opcional), setDetail(nivel), update(m, P, dt, simDt),
+      select(id) -> {t, d, focus:[x,y,z], zoom, more} (opcional): ficha corta al tocar una pieza.
+        Las mallas con userData.pick='id' se pueden tocar; una etiqueta con sexto valor 'id' abre la misma ficha.
+        Si la página tiene #names, las etiquetas empiezan ocultas y ese botón las muestra.
+        Una capa con stage:true también aparece como botón sobre la escena. }
 
   Utilidades compartidas (Engine.util): rng con semilla, murrayTree (árbol fractal que
   cumple la ley de Murray r³ = r1³ + r2³ con los ángulos óptimos de bifurcación) y
@@ -205,12 +209,21 @@ function build3D(){
  // capas y corte
  const lay=S.layers||[];
  $('layers').innerHTML=lay.map(l=>`<button type="button" class="chip" data-l="${l.id}" aria-pressed="${l.on!==false}">${l.name}</button>`).join('');
- $('layers').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(on));S.setLayer(b.dataset.l,on);};
  const cutBox=$('cutBox');cutBox.hidden=!S.cut;let cutV=0;
  if(S.cut){$('cutLab').textContent=S.cut.label;$('cut').oninput=e=>{cutV=+e.target.value/100;$('cutO').textContent=Math.round(cutV*100)+' %';e.target.style.setProperty('--p',(cutV*100)+'%');};}
 
- // etiquetas que llevan la cámara al órgano
+ // capas que también van como botón sobre la escena
+ const sb=document.querySelector('.stage .sbar');
+ lay.filter(l=>l.stage).forEach(l=>{const b=document.createElement('button');b.type='button';b.className='btn';b.dataset.sl=l.id;b.textContent=l.short||l.name;b.setAttribute('aria-pressed',String(l.on!==false));sb?.prepend(b);});
+ const syncLay=(id,on)=>document.querySelectorAll(`[data-l="${id}"],[data-sl="${id}"]`).forEach(x=>x.setAttribute('aria-pressed',String(on)));
+ $('layers').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const on=b.getAttribute('aria-pressed')!=='true';syncLay(b.dataset.l,on);S.setLayer(b.dataset.l,on);};
+ sb?.addEventListener('click',e=>{const b=e.target.closest('[data-sl]');if(!b)return;const on=b.getAttribute('aria-pressed')!=='true';syncLay(b.dataset.sl,on);S.setLayer(b.dataset.sl,on);});
+
+ // etiquetas que llevan la cámara al órgano (ocultas si la página tiene el botón Nombres)
+ S.labels=S.labels||[];
  $('labels').innerHTML=S.labels.map((l,i)=>`<button type="button" class="lab ${l[2]||''}" id="lb${i}" data-i="${i}">${l[0]}</button>`).join('');
+ const nb=$('names');
+ if(nb){const setN=on=>{$('labels').hidden=!on;nb.setAttribute('aria-pressed',String(on));};setN(false);nb.onclick=()=>setN($('labels').hidden);}
  const labV=S.labels.map(l=>new T.Vector3(...l[1])),tmp=new T.Vector3(),tmp2=new T.Vector3();
 
  // cámara cinematográfica con amortiguación
@@ -221,8 +234,26 @@ function build3D(){
  function focusOn(i){const f=S.labels[i][3]||S.labels[i][1];G.t.set(...f);G.z=S.labels[i][4]||.5;focused=true;$('home').hidden=false;}
  function goHome(){G.t.copy(home);G.z=1;focused=false;$('home').hidden=true;}
  if(S.start){G.t.set(...S.start.t);G.z=S.start.z;C.t.copy(G.t);$('home').hidden=false;}
- $('labels').onclick=e=>{const b=e.target.closest('.lab');if(b)focusOn(+b.dataset.i);};
- $('home').onclick=goHome;
+ // ficha corta al tocar una pieza o una etiqueta
+ const card=$('pcard');
+ function showCard(id){
+  const r=id&&S.select?S.select(id):null;if(S.select&&!id)S.select(null);
+  if(!card)return r;
+  if(!r){card.hidden=true;return null;}
+  $('pcT').textContent=r.t;$('pcX').textContent=r.d;$('pcMore').hidden=!r.more;card.hidden=false;
+  if(r.focus){G.t.set(...r.focus);G.z=r.zoom||G.z;focused=true;$('home').hidden=false;}
+  return r;}
+ if(card){$('pcClose').onclick=()=>showCard(null);
+  $('pcMore').onclick=()=>{renderFigs(true);setSide(true);setTimeout(()=>$('info').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'}),reduce?0:340);};}
+ $('labels').onclick=e=>{const b=e.target.closest('.lab');if(!b)return;const l=S.labels[+b.dataset.i];if(l[5]&&showCard(l[5]))return;focusOn(+b.dataset.i);};
+ $('home').onclick=()=>{goHome();if(card&&!card.hidden)showCard(null);};
+ const picks=[];root.traverse(o=>{if(o.userData&&o.userData.pick)picks.push(o);});
+ const ray=new T.Raycaster(),ndc=new T.Vector2();let tap=null;
+ cv.addEventListener('pointerdown',e=>{tap={x:e.clientX,y:e.clientY,t:performance.now()};});
+ cv.addEventListener('pointerup',e=>{if(!tap||!S.select)return;const mv=Math.hypot(e.clientX-tap.x,e.clientY-tap.y),dur=performance.now()-tap.t;tap=null;if(mv>8||dur>450)return;
+  const r=cv.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,cam);
+  const hit=ray.intersectObjects(picks.filter(o=>{let v=o;while(v){if(!v.visible)return false;v=v.parent;}return true;}),false).find(h=>!h.object.material||!h.object.material.clippingPlanes||!h.object.material.clippingPlanes.length||h.object.material.clippingPlanes.every(pl=>pl.distanceToPoint(h.point)>=0));
+  const u=hit&&hit.object.userData.pick;showCard(typeof u==='function'?u(hit):u||null);});
  const ptr=new Map();let drag=null,pinch=null;
  cv.addEventListener('pointerdown',e=>{ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(ptr.size===1)drag={x:e.clientX,y:e.clientY,ry:G.ry,rx:G.rx};
@@ -234,7 +265,7 @@ function build3D(){
  addEventListener('pointerup',up);addEventListener('pointercancel',up);
  cv.addEventListener('wheel',e=>{if(!(e.ctrlKey||document.body.classList.contains('xp')))return;e.preventDefault();G.z=clamp(G.z*Math.exp(e.deltaY*.0015),ZL[0],ZL[1]);},{passive:false});
  $('zin').onclick=()=>{G.z=clamp(G.z*.75,ZL[0],ZL[1]);};$('zout').onclick=()=>{G.z=clamp(G.z/.75,ZL[0],ZL[1]);};
- $('xp').onclick=()=>{const on=!document.body.classList.contains('xp');document.body.classList.toggle('xp',on);$('xp').textContent=on?'Cerrar':'Ampliar';$('xp').setAttribute('aria-pressed',String(on));};
+ $('xp').onclick=()=>{const on=!document.body.classList.contains('xp');document.body.classList.toggle('xp',on);if($('xp').classList.contains('ic')){$('xp').textContent=on?'✕':'⤢';$('xp').setAttribute('aria-label',on?'Salir de pantalla completa':'Pantalla completa');}else $('xp').textContent=on?'Cerrar':'Ampliar';$('xp').setAttribute('aria-pressed',String(on));};
 
  let baseDist=10;
  function resize(){const r=cv.getBoundingClientRect(),w=Math.max(1,r.width),h=Math.max(1,r.height);ren.setSize(w,h,false);cam.aspect=w/h;
@@ -350,7 +381,7 @@ function frame(now){
  if(scene3d){try{scene3d.update(dt,sdt);}catch(e){console.error(e);scene3d=null;$('err').style.display='grid';}}
  requestAnimationFrame(frame);
 }
-function togglePlay(){running=!running;$('play').textContent=running?'Pausar':'Reanudar';$('play').setAttribute('aria-pressed',String(!running));}
+function togglePlay(){running=!running;const b=$('play');if(b.classList.contains('ic')){b.textContent=running?'❚❚':'▶';b.setAttribute('aria-label',running?'Pausar':'Reanudar');}else b.textContent=running?'Pausar':'Reanudar';b.setAttribute('aria-pressed',String(!running));}
 
 /* ---------- arranque ---------- */
 function start(id,d){
@@ -391,5 +422,5 @@ function start(id,d){
 }
 function boot(id){const h=window.claude?.hot;h?.ready?h.ready(d=>start(id,d)):start(id,h?.data??{});}
 
-window.Engine={register,boot,live,util:{clamp,fmt,rng,murrayTree,segMesh,sm:u=>u<=0?0:u>=1?1:u*u*(3-2*u)}};
+window.Engine={register,boot,live,refresh:()=>renderFigs(true),util:{clamp,fmt,rng,murrayTree,segMesh,sm:u=>u<=0?0:u>=1?1:u*u*(3-2*u)}};
 })();

@@ -107,6 +107,7 @@ function scene(T,root,Ux){
   g.setAttribute('ctr',new T.Float32BufferAttribute(ctr,3));g.setAttribute('cab',new T.Float32BufferAttribute(cab,2));g.setAttribute('ct',new T.Float32BufferAttribute(ct,1));g.setIndex(idx);
   const mat=tuboMat(T,U,new T.MeshStandardMaterial({color:col('#d9c2cf'),roughness:.5,metalness:0,side:T.DoubleSide,clippingPlanes:CL}),'tubo',{value:2.2});
   const mesh=new T.Mesh(g,mat);mesh.frustumCulled=false;mesh.onBeforeRender=setPx;G.neu.add(mesh);
+  mesh.userData.pick=h=>{const t=C[Math.round(g.attributes.cab.getX(h.face.a))]?.tipo||'soma';return t;};
  }
 
  /* --- mielina en los internodos y el oligodendrocito que la forma --- */
@@ -121,12 +122,12 @@ function scene(T,root,Ux){
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));
   g.setAttribute('ctr',new T.Float32BufferAttribute(ctr,3));g.setAttribute('cab',new T.Float32BufferAttribute(cab,2));g.setAttribute('ct',new T.Float32BufferAttribute(ct,1));g.setIndex(idx);
   const mat=tuboMat(T,U,new T.MeshPhysicalMaterial({color:col('#f1e7d6'),roughness:.32,clearcoat:1,clearcoatRoughness:.25,transparent:true,opacity:.62,depthWrite:false,clippingPlanes:CL}),'mielina',{value:3.6});
-  const mesh=new T.Mesh(g,mat);mesh.frustumCulled=false;mesh.renderOrder=2;mesh.onBeforeRender=setPx;G.mie.add(mesh);
+  const mesh=new T.Mesh(g,mat);mesh.frustumCulled=false;mesh.renderOrder=2;mesh.onBeforeRender=setPx;G.mie.add(mesh);mesh.userData.pick='mielina';
  }
  const olig={};
  {const a=puntoSec(internodos[3],.5).p,o=[a[0]+42,a[1]+30,a[2]+28];olig.pos=P3(o);
   const m=new T.MeshStandardMaterial({color:col('#b9a7e6'),roughness:.55});
-  const so=new T.Mesh(new T.IcosahedronGeometry(.055,2),m);so.position.set(...olig.pos);G.mie.add(so);
+  const so=new T.Mesh(new T.IcosahedronGeometry(.055,2),m);so.position.set(...olig.pos);G.mie.add(so);so.userData.pick='olig';
   internodos.slice(1,7).forEach((s,i)=>{const e=P3(puntoSec(s,.5).p),mid=[(olig.pos[0]+e[0])/2+(R()-.5)*.3,(olig.pos[1]+e[1])/2+(R()-.5)*.2,(olig.pos[2]+e[2])/2+(R()-.5)*.3];
    const cu=new T.CatmullRomCurve3([new T.Vector3(...olig.pos),new T.Vector3(...mid),new T.Vector3(...e)]);
    G.mie.add(new T.Mesh(new T.TubeGeometry(cu,24,.006,5,false),m));});
@@ -155,7 +156,7 @@ function scene(T,root,Ux){
   const mat=instMat(T,U,new T.MeshStandardMaterial({color:col('#e3cad6'),roughness:.45,clippingPlanes:CL}),'esp',{r:.34*K,cull:true,volt:true});
   espMesh=new T.InstancedMesh(g,mat,MAXESP);const ic=new Float32Array(MAXESP),mx=new T.Matrix4(),qt=new T.Quaternion(),Y=new T.Vector3(0,1,0),v=new T.Vector3(),sc=new T.Vector3();
   esp.forEach((e,i)=>{const k=i<NSYN?1.1:.7+.6*R();qt.setFromUnitVectors(Y,v.set(...e.dir));sc.set(k,k*(.8+.5*R()),k);mx.compose(new T.Vector3(...P3(e.p)),qt,sc);espMesh.setMatrixAt(i,mx);ic[i]=e.c;});
-  g.setAttribute('icid',new T.InstancedBufferAttribute(ic,1));espMesh.frustumCulled=false;espMesh.onBeforeRender=setPx;G.esp.add(espMesh);
+  g.setAttribute('icid',new T.InstancedBufferAttribute(ic,1));espMesh.frustumCulled=false;espMesh.userData.pick='espina';espMesh.onBeforeRender=setPx;G.esp.add(espMesh);
  }
 
  /* --- botones sinápticos: se encienden cuando liberan neurotransmisor --- */
@@ -163,7 +164,7 @@ function scene(T,root,Ux){
  {const mat=instMat(T,U,new T.MeshLambertMaterial({color:0xffffff,toneMapped:false}),'bot',{r:.75*K,minPx:2.4});
   botMesh=new T.InstancedMesh(new T.IcosahedronGeometry(.75*K,1),mat,botones.length);const mx=new T.Matrix4();
   botones.forEach((b,i)=>{mx.makeTranslation(...P3(b.p));botMesh.setMatrixAt(i,mx);botMesh.setColorAt(i,b.exc?cE:cI);});
-  botMesh.frustumCulled=false;botMesh.onBeforeRender=setPx;G.sin.add(botMesh);}
+  botMesh.frustumCulled=false;botMesh.userData.pick='sinapsis';botMesh.onBeforeRender=setPx;G.sin.add(botMesh);}
 
  /* --- red presináptica: somas, axones y los impulsos que viajan hacia la neurona --- */
  const claseCol={pir:col('#ff9a6b'),cesta:col('#6fa2ff'),candelabro:col('#53e0e6'),martinotti:col('#c08bff')};
@@ -171,7 +172,7 @@ function scene(T,root,Ux){
  {const mat=instMat(T,U,new T.MeshStandardMaterial({color:0xffffff,roughness:.5,emissive:0x000000}),'pre',{r:.06,minPx:5});
   preMesh=new T.InstancedMesh(new T.IcosahedronGeometry(.06,2),mat,net.N);const mx=new T.Matrix4();
   net.neu.forEach((n,i)=>{mx.makeTranslation(...P3(n.pos));preMesh.setMatrixAt(i,mx);preBase.push(claseCol[n.clase]);preMesh.setColorAt(i,claseCol[n.clase]);});
-  preMesh.frustumCulled=false;preMesh.onBeforeRender=setPx;G.red.add(preMesh);}
+  preMesh.frustumCulled=false;preMesh.userData.pick=h=>({pir:'excit',cesta:'cesta',candelabro:'candelabro',martinotti:'martinotti'})[net.neu[h.instanceId]?.clase]||'excit';preMesh.onBeforeRender=setPx;G.red.add(preMesh);}
  const rutas=[];   // muestras de cada axón presináptico, para mover el impulso
  {const lp=[],lc=[],NSMP=18;
   net.syn.forEach((sy,i)=>{const n=net.neu[sy.pre],a=P3(n.pos),b=P3(botones[i].p),m1=[a[0]+(b[0]-a[0])*.35+(R()-.5)*.6,a[1]+(b[1]-a[1])*.35+(R()-.5)*.6,a[2]+(b[2]-a[2])*.35+(R()-.5)*.6],
@@ -192,20 +193,20 @@ function scene(T,root,Ux){
  /* --- orgánulos dentro del soma (se ven con el corte) --- */
  let mitoMesh;
  {const o=G.org,mk=(c,r,m)=>new T.MeshStandardMaterial({color:col(c),roughness:r,metalness:0,clippingPlanes:CL,side:T.DoubleSide,...m});
-  const nuc=new T.Mesh(new T.SphereGeometry(.062,32,20),mk('#7d5aa6',.45));nuc.position.set(0,-.01,0);o.add(nuc);
+  const nuc=new T.Mesh(new T.SphereGeometry(.062,32,20),mk('#7d5aa6',.45));nuc.position.set(0,-.01,0);o.add(nuc);nuc.userData.pick='nucleo';
   const nl=new T.Mesh(new T.SphereGeometry(.019,16,12),mk('#3b2350',.6));nl.position.set(.02,0,.03);o.add(nl);
   const env=new T.Mesh(new T.SphereGeometry(.066,32,20),mk('#b796d8',.3,{transparent:true,opacity:.28,depthWrite:false}));env.position.copy(nuc.position);o.add(env);
-  const er=mk('#d26b92',.5);for(let k=0;k<11;k++){const t=new T.Mesh(new T.TorusGeometry(.074+.018*R(),.0035,5,26,1.4+1.4*R()),er);t.rotation.set(R()*6,R()*6,R()*6);t.position.y=-.01;o.add(t);}
-  const go=mk('#f2b85a',.45);for(let k=0;k<5;k++){const t=new T.Mesh(new T.TorusGeometry(.03+.004*k,.0045,5,20,2.3),go);t.rotation.set(Math.PI/2,0,.4);t.position.set(.01,.045+.008*k,-.01);o.add(t);}
+  const er=mk('#d26b92',.5);for(let k=0;k<11;k++){const t=new T.Mesh(new T.TorusGeometry(.074+.018*R(),.0035,5,26,1.4+1.4*R()),er);t.rotation.set(R()*6,R()*6,R()*6);t.position.y=-.01;o.add(t);t.userData.pick='re';}
+  const go=mk('#f2b85a',.45);for(let k=0;k<5;k++){const t=new T.Mesh(new T.TorusGeometry(.03+.004*k,.0045,5,20,2.3),go);t.rotation.set(Math.PI/2,0,.4);t.position.set(.01,.045+.008*k,-.01);o.add(t);t.userData.pick='golgi';}
   const mg=new T.SphereGeometry(.0085,10,6);mg.scale(1,2.5,1);mitoMesh=new T.InstancedMesh(mg,mk('#ff7a59',.5),40);const mx=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler();
   for(let i=0;i<40;i++){let p;do{p=[(R()-.5)*.2,(R()-.5)*.2,(R()-.5)*.2];}while(Math.hypot(p[0],p[1]+.01,p[2])<.074||Math.hypot(p[0]/.083,(p[1]+.02)/.072,p[2]/.083)>1);
    e.set(R()*6,R()*6,R()*6);q.setFromEuler(e);mx.compose(new T.Vector3(...p),q,new T.Vector3(1,1,1));mitoMesh.setMatrixAt(i,mx);}
-  o.add(mitoMesh);}
+  o.add(mitoMesh);mitoMesh.userData.pick='mito';}
 
  /* --- lupa: la membrana del segmento inicial vista ×2000 con canales y iones --- */
  const ais=S.find(s=>s.tipo==='ais'),aisP=P3(puntoSec(ais,.5).p),lens={};
  {const L=G.can,g=new T.Group(),LX=1.6,LY=-2.6,LS=1.9;g.position.set(LX,LY,0);g.scale.setScalar(LS);L.add(g);lens.g=g;
-  const back=new T.Mesh(new T.PlaneGeometry(1.1,1.0),new T.MeshBasicMaterial({color:col('#140c18'),transparent:true,opacity:.72,depthWrite:false,side:T.DoubleSide}));back.position.z=-.3;back.renderOrder=-1;g.add(back);
+  const back=new T.Mesh(new T.PlaneGeometry(1.1,1.0),new T.MeshBasicMaterial({color:col('#140c18'),transparent:true,opacity:.72,depthWrite:false,side:T.DoubleSide}));back.position.z=-.3;back.userData.pick='canales';back.renderOrder=-1;g.add(back);
   const edge=new T.LineLoop(new T.BufferGeometry().setFromPoints([[-.55,-.5],[.55,-.5],[.55,.5],[-.55,.5]].map(p=>new T.Vector3(p[0],p[1],-.3))),new T.LineBasicMaterial({color:col('#ff8fa6'),transparent:true,opacity:.7}));g.add(edge);
   const lg=new T.BufferGeometry().setFromPoints([new T.Vector3(...aisP),new T.Vector3(LX-.55*LS,LY+.5*LS,0)]);
   L.add(new T.Line(lg,new T.LineBasicMaterial({color:col('#ff8fa6'),transparent:true,opacity:.5})));
@@ -248,21 +249,25 @@ function scene(T,root,Ux){
  const cesta=net.neu.find(n=>n.clase==='cesta'),cand=net.neu.find(n=>n.clase==='candelabro');
  const bas=S.filter(s=>s.tipo==='basal'),basP=P3(bas[2].pts[bas[2].pts.length-1]);
  const labels=[
-  ['Soma',[.17,.07,0],'o',[0,.01,0],.03],
-  ['Núcleo',[-.15,-.05,0],'o',[0,-.01,0],.016],
-  ['Dendrita apical',(()=>{const p=sp(tronco[2]);return[p[0]+.15,p[1],p[2]];})(),'o',sp(tronco[1]),.18],
-  ['Penacho apical',P3(penTop),'o',(()=>{const p=P3(penTop);return[p[0]*.5,p[1]-.8,p[2]*.5];})(),.2],
-  ['Dendritas basales',basP,'o',[0,-.3,0],.13],
-  ['Espina dendrítica',espP,'o',espP,.0035],
-  ['Segmento inicial',[aisP[0]-.15,aisP[1],aisP[2]],'o',aisP,.035],
-  ['Nodo de Ranvier',sp(nodos[2]),'o',sp(nodos[2]),.012],
-  ['Mielina',sp(internodos[4]),'o',sp(internodos[4]),.06],
-  ['Oligodendrocito',olig.pos,'o',olig.pos,.1],
-  ['Colateral del axón',P3(col1.pts[col1.pts.length-1]),'o',P3(col1.pts[col1.pts.length-1]),.12],
-  ['Célula en cesta',P3(cesta.pos),'d',P3(cesta.pos),.18],
-  ['Célula candelabro',P3(cand.pos),'d',P3(cand.pos),.18],
-  ['Canales iónicos ×2000',[1.6,-1.55,0],'d',[1.6,-2.6,0],.14]
+  ['Soma',[.17,.07,0],'o',[0,.01,0],.03,'soma'],
+  ['Núcleo',[-.15,-.05,0],'o',[0,-.01,0],.016,'nucleo'],
+  ['Dendrita apical',(()=>{const p=sp(tronco[2]);return[p[0]+.15,p[1],p[2]];})(),'o',sp(tronco[1]),.18,'tronco'],
+  ['Penacho apical',P3(penTop),'o',(()=>{const p=P3(penTop);return[p[0]*.5,p[1]-.8,p[2]*.5];})(),.2,'penacho'],
+  ['Dendritas basales',basP,'o',[0,-.3,0],.13,'basal'],
+  ['Espina dendrítica',espP,'o',espP,.0035,'espina'],
+  ['Segmento inicial',[aisP[0]-.15,aisP[1],aisP[2]],'o',aisP,.035,'ais'],
+  ['Nodo de Ranvier',sp(nodos[2]),'o',sp(nodos[2]),.012,'nodo'],
+  ['Mielina',sp(internodos[4]),'o',sp(internodos[4]),.06,'mielina'],
+  ['Oligodendrocito',olig.pos,'o',olig.pos,.1,'olig'],
+  ['Colateral del axón',P3(col1.pts[col1.pts.length-1]),'o',P3(col1.pts[col1.pts.length-1]),.12,'colateral'],
+  ['Célula en cesta',P3(cesta.pos),'d',P3(cesta.pos),.18,'cesta'],
+  ['Célula candelabro',P3(cand.pos),'d',P3(cand.pos),.18,'candelabro'],
+  ['Canales iónicos',[1.6,-1.55,0],'d',[1.6,-2.6,0],.14,'canales']
  ];
+
+ /* --- fichas al tocar una pieza --- */
+ const FOCO={soma:[[0,.01,0],.03],nucleo:[[0,-.01,0],.016],ais:[aisP,.035],olig:[olig.pos,.1],cesta:[P3(cesta.pos),.18],candelabro:[P3(cand.pos),.18],canales:[[1.6,-2.6,0],.14]};
+ function select(id){const f=FICHA[id];if(!f)return null;const fc=FOCO[id];return{t:f[0],d:f[1],focus:fc&&fc[0],zoom:fc&&fc[1]};}
 
  /* --- actualización de cada cuadro --- */
  const tmpQ=new T.Quaternion();
@@ -314,9 +319,35 @@ function scene(T,root,Ux){
   view:{w:4.4,h:7.9,cy:-1.3},zoom:[.0015,1.6],
   layers:[{id:'neu',name:'Neurona'},{id:'volt',name:'Voltaje'},{id:'esp',name:'Espinas'},{id:'mie',name:'Mielina'},{id:'red',name:'Red presináptica'},{id:'sin',name:'Sinapsis'},{id:'can',name:'Canales iónicos'},{id:'org',name:'Orgánulos'},{id:'ca',name:'Calcio',on:false}],
   setLayer,cut:{label:'Corte del soma para ver el núcleo',center:[0,0,0],depth:.13},
-  labels,start:{t:[.45,.55,0],z:.36},setDetail,update
+  labels,select,start:{t:[.45,.55,0],z:.36},setDetail,update
  };
 }
+
+/* ---------- fichas cortas de cada pieza (se abren al tocarla) ---------- */
+const FICHA={
+ soma:['Soma','Es el cuerpo de la neurona. Suma las señales que llegan por las dendritas y fabrica las proteínas que la célula necesita.'],
+ nucleo:['Núcleo','Guarda el ADN y decide qué proteínas fabrica la neurona, como los canales iónicos y los receptores.'],
+ basal:['Dendritas basales','Salen de la base del soma y reciben la mayoría de las sinapsis de las neuronas vecinas de la misma capa.'],
+ tronco:['Dendrita apical','Es el tallo principal que sube hacia la superficie de la corteza y lleva al soma las señales de las capas de arriba.'],
+ oblicua:['Dendritas oblicuas','Ramas que salen del tallo apical. Reciben señales de otras zonas de la corteza.'],
+ penacho:['Penacho apical','Ramas en la capa 1, cerca de la superficie del cerebro. Reciben señales de otras áreas y del tálamo, y ayudan a la neurona a disparar en ráfagas.'],
+ espina:['Espina dendrítica','Pequeña saliente donde llega una sinapsis excitatoria. Crece o se encoge al aprender: así se guardan los recuerdos.'],
+ cono:['Cono axónico','Base del axón, donde la neurona se estrecha antes del segmento inicial.'],
+ ais:['Segmento inicial del axón','Aquí nace el impulso nervioso. Tiene muchísimos canales de sodio, por eso llega al umbral antes que el resto de la neurona.'],
+ mielina:['Mielina','Capas de membrana que aíslan el axón. Hacen que el impulso salte de nodo en nodo y viaje mucho más rápido.'],
+ nodo:['Nodo de Ranvier','Tramo corto sin mielina, lleno de canales de sodio. En cada nodo el impulso se vuelve a generar.'],
+ olig:['Oligodendrocito','Célula de apoyo que envuelve con mielina tramos de varios axones a la vez.'],
+ colateral:['Colateral del axón','Rama del axón que lleva el impulso a otras neuronas. En sus puntas libera neurotransmisor.'],
+ cesta:['Célula en cesta','Neurona inhibitoria. Rodea el soma con sinapsis de GABA y frena a la neurona piramidal.'],
+ candelabro:['Célula candelabro','Neurona inhibitoria que hace sus sinapsis justo en el segmento inicial, donde nace el impulso.'],
+ martinotti:['Célula de Martinotti','Neurona inhibitoria que sube hasta la capa 1 y frena las dendritas del penacho apical.'],
+ excit:['Neurona piramidal vecina','Otra neurona excitatoria de la red. Cuando dispara, libera glutamato en las espinas de esta neurona.'],
+ sinapsis:['Sinapsis','Punto de contacto entre dos neuronas. Brilla cuando llega un impulso: naranja si excita, azul si inhibe.'],
+ canales:['Canales iónicos','Proteínas que dejan pasar iones. El sodio (amarillo) entra y despolariza; el potasio (morado) sale y regresa la membrana al reposo.'],
+ mito:['Mitocondrias','Producen el ATP que gasta la bomba de sodio y potasio. El cerebro usa cerca del 20 % de la energía del cuerpo.'],
+ golgi:['Aparato de Golgi','Empaqueta las proteínas recién hechas y las manda a la membrana, como los canales y los receptores.'],
+ re:['Retículo endoplásmico','Fabrica proteínas y guarda calcio dentro de la célula.']
+};
 
 /* ---------- sensores Bluetooth ---------- */
 const EMG_SVC='b4649686-36ab-4b5d-85d3-7394795e25db',EMG_CHR='b4649687-36ab-4b5d-85d3-7394795e25db';

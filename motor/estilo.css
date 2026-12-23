@@ -161,3 +161,18 @@ main.app .zbar{top:calc(12px + env(safe-area-inset-top,0px));right:calc(12px + e
  .sbody{padding:0 20px 28px}
 }
 body.xp main.app .stage{inset:0;z-index:15}
+
+/* ---------- escena limpia: pocos textos, nombres a pedido y ficha al tocar ---------- */
+body.clean .ttl p{display:none}
+body.clean .ttl h1{font-size:clamp(18px,3vw,26px)}
+body.clean .sbar .btn{min-width:44px}
+.ttl .tag{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pcard{position:absolute;left:calc(12px + env(safe-area-inset-left,0px));bottom:68px;z-index:4;width:min(440px,calc(100% - 24px));padding:14px 14px 12px 16px;border-radius:16px;background:rgba(26,15,20,.94);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.pcard[hidden]{display:none}
+.pcard b{display:block;font:600 18px/1.2 "Inter Tight",Inter,sans-serif;padding-right:40px}
+.pcard p{margin:6px 0 0;font-size:15px;color:var(--ink)}
+.pcard .row2{margin-top:10px}
+.pcard .btn{min-height:40px;padding:0 14px}
+.pcard .x{position:absolute;right:8px;top:8px;width:40px;min-height:40px;padding:0;border:0;background:none;font-size:20px;color:var(--mute)}
+@media(min-width:960px){.pcard{bottom:76px}}
+a.btn.lnk{display:inline-flex;align-items:center;text-decoration:none;color:var(--ink)}

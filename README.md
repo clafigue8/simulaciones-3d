@@ -10,12 +10,15 @@ Todas las simulaciones comparten un **motor común**, y cada área es un **módu
 |---|---|---|
 | [Cardiovascular](modulos/cardiovascular/) | Prototipo v4 | Modelo Windkessel (circuito RC) que mueve un corazón anatómico, la circulación con ramas fractales (ley de Murray), el ECG y las curvas de presión y flujo. Acepta sensores en vivo por Bluetooth |
 | [Neurona](modulos/neuronal/) | Prototipo v1 | Neurona piramidal de la corteza con 171 compartimentos (ecuación del cable), canales de Na⁺, K⁺, Ca²⁺ y corriente M, axón con mielina y nodos de Ranvier, sinapsis AMPA, NMDA y GABA, y una red de 48 neuronas. El color de la neurona es su voltaje. Acepta un sensor muscular, una perilla o un termómetro por Bluetooth |
+| [Cerebro por zonas](modulos/cerebro/) | Prototipo v1 | Cerebro humano en 3D con lóbulos, áreas del lenguaje, cerebelo, tronco y estructuras profundas que se tocan, se separan y se explican. Cada una de sus 19 zonas produce ondas EEG con el modelo de Jansen y Rit en 11 estados, del sueño profundo a una crisis de ausencia. Acepta un EEG de un canal con ESP32 o una banda de pulso |
 
 Ideas para los próximos: subestaciones eléctricas, reactor nuclear, motor de automóvil, rutinas de gimnasio, cómics.
 
 ![Corazón del módulo cardiovascular](capturas/corazon-v4.png)
 
 ![Neurona piramidal del módulo neuronal](capturas/neurona-v1.png)
+
+![Cerebro por zonas mientras la persona habla](capturas/cerebro-v1.png)
 
 ## Estructura
 
@@ -31,11 +34,16 @@ modulos/
     index.html
     modelo.js           neurona multicompartimento, canales, sinapsis y red (sin gráficos)
     modulo.js           escena 3D, sensores, parámetros y experimentos
+  cerebro/
+    index.html
+    modelo.js           19 columnas de Jansen y Rit, estados y EEG (sin gráficos)
+    modulo.js           cerebro 3D por zonas, fichas, sensores y experimentos
 docs/
   agregar-un-modulo.md  guía paso a paso
   sensores.md           sensores Bluetooth en vivo y el código del ECG con ESP32
   cardiovascular.md     el modelo, sus ecuaciones y sus límites
   neuronal.md           el modelo neuronal, sus ecuaciones, su calibración y sus límites
+  cerebro.md            la forma del cerebro, las zonas, el modelo de actividad y sus límites
 capturas/               imágenes de referencia de cada versión
 index.html              catálogo de módulos
 CREDITOS.md             licencias y créditos
@@ -53,7 +61,7 @@ Luego abre `http://localhost:8000` en el navegador.
 
 ## Sensores en vivo
 
-El módulo cardiovascular se conecta por Bluetooth a una banda de pulso, un tensiómetro, un oxímetro o un ECG propio con ESP32 y AD8232. En iPhone hace falta un navegador con Web Bluetooth, como Bluefy. El módulo neuronal acepta un sensor muscular (EMG) o una perilla con ESP32, y termómetros Bluetooth estándar. Detalles y código en [docs/sensores.md](docs/sensores.md).
+El módulo cardiovascular se conecta por Bluetooth a una banda de pulso, un tensiómetro, un oxímetro o un ECG propio con ESP32 y AD8232. En iPhone hace falta un navegador con Web Bluetooth, como Bluefy. El módulo neuronal acepta un sensor muscular (EMG) o una perilla con ESP32, y termómetros Bluetooth estándar. El módulo cerebro acepta un EEG de un canal con ESP32 y bandas de pulso. Detalles y código en [docs/sensores.md](docs/sensores.md).
 
 ## Agregar un módulo nuevo
 
