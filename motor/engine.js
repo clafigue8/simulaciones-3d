@@ -21,6 +21,7 @@
     estimate(P) -> texto HTML con la estimación previa
     info(P, out) -> HTML del panel explicativo
     lessons  [ {t, q, a, from, set:{...}} ]       experimentos guiados (pregunta, prueba, explicación)
+    sensors  [ {id, name, desc, service, char, parse, apply, show, demo} ]  sensores Bluetooth en vivo (opcional)
     scene(THREE, root, {clip}) -> {
       labels:[[texto,[x,y,z],clase,[foco x,y,z],zoom]],  etiquetas que llevan la cámara al órgano
       layers:[{id,name,on}], setLayer(id,on),             capas que se encienden y apagan
@@ -130,6 +131,7 @@ function drawChart(ch){
  for(let v=Math.ceil(ymin/stp)*stp;v<=ymax+1e-9;v+=stp){const y=Y(v);ctx.strokeStyle=col('var(--line)');ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(w-R,y);ctx.stroke();ctx.fillStyle=col('var(--mute)');ctx.textAlign='right';ctx.fillText(ch.def.dp?fmt(v,ch.def.dp):Math.round(v),L-6,y);}
  const ends=[];
  for(const s of ch.def.series){
+  if(s.when&&!s.when())continue;
   const a=buf[s.k],c=col(s.color);ctx.strokeStyle=c;ctx.lineWidth=s.w||2;ctx.setLineDash(s.dash||[]);ctx.beginPath();let first=true,lx=0,ly=0;
   for(let k=0;k<N;k++){const i=(bi+k)%N,t=buf.t[i];if(t<t0||t===0)continue;const x=L+pw*(t-t0)/WIN,y=Y(clamp(a[i],ymin-(ymax-ymin)*.02,ymax+(ymax-ymin)*.02));if(first){ctx.moveTo(x,y);first=false;}else ctx.lineTo(x,y);lx=x;ly=y;}
   ctx.stroke();ctx.setLineDash([]);
@@ -152,14 +154,15 @@ function buildControls(){
   if(mod.params[k]){const d=mod.params[k];return `<label class="f"><span>${d.label}</span><div class="inp"><input id="f_${k}" type="number" inputmode="decimal" step="${d.step}" min="${d.min}" max="${d.max}"><i>${d.unit}</i></div><em>${d.help||''}</em></label>`;}
   const d=mod.selects[k];return `<label class="f"><span>${d.label}</span><select id="f_${k}">${d.options.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('')}</select><em>${d.help||''}</em></label>`;}).join('')}</div></fieldset>`).join('');
 }
+function relock(){for(const id in live.vals){const s=(mod.sensors||[]).find(x=>x.id===id);if(s&&s.apply)s.apply(live.vals[id],P,live);}}
 function custom(){P.pid='';markChips();$('mSub').textContent=mod.subtitle+' · Personalizado';save();renderFigs(true);}
 function showVal(k){const d=mod.params[k],el=$('s_'+k);el.value=P[k];el.style.setProperty('--p',(100*(P[k]-d.min)/(d.max-d.min))+'%');$('o_'+k).textContent=fmt(P[k],d.dp||0)+' '+d.unit;}
 function syncControls(){
  keys().forEach(showVal);Object.keys(mod.selects||{}).forEach(k=>$('l_'+k).value=P[k]);
- const off=mod.disabled?mod.disabled(P):[];keys().forEach(k=>{const el=$('s_'+k);el.disabled=off.includes(k);el.closest('.ctl').style.opacity=el.disabled?.45:1;});
+ const off=mod.disabled?mod.disabled(P):[];keys().forEach(k=>{const el=$('s_'+k);el.disabled=off.includes(k)||!!live.lock[k];el.closest('.ctl').style.opacity=off.includes(k)?.45:1;});
 }
 function markChips(){document.querySelectorAll('#liveChips .chip').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.p===P.pid)));}
-function applyPreset(p){Object.assign(P,p.v,{pid:p.id});$('mSub').textContent=mod.subtitle+' · '+p.n;syncControls();markChips();save();renderFigs(true);}
+function applyPreset(p){Object.assign(P,p.v,{pid:p.id});relock();$('mSub').textContent=mod.subtitle+' · '+p.n;syncControls();markChips();save();renderFigs(true);}
 
 /* ---------- formulario de configuración ---------- */
 function formKeys(){return mod.groups.flatMap(g=>g.keys);}
@@ -257,8 +260,75 @@ function buildLessons(){
  const L=mod.lessons||[];$('lessonsBox').hidden=!L.length;
  $('lessons').innerHTML=L.map((l,i)=>`<div class="les"><h3>${l.t}</h3><p>${l.q}</p><div class="row2"><button type="button" class="btn" data-x="${i}">Probar</button></div><details><summary>Qué pasa y por qué</summary><p>${l.a}</p></details></div>`).join('');
  $('lessons').onclick=e=>{const b=e.target.closest('[data-x]');if(!b)return;const l=L[+b.dataset.x];const p=mod.presets.find(x=>x.id===(l.from||mod.presets[0].id));
-  const dsel={};for(const k in (mod.selects||{}))dsel[k]=mod.selects[k].options[0][0];Object.assign(P,dsel,p.v,l.set,{pid:''});$('mSub').textContent=mod.subtitle+' · Experimento: '+l.t;syncControls();markChips();save();renderFigs(true);
+  const dsel={};for(const k in (mod.selects||{}))dsel[k]=mod.selects[k].options[0][0];Object.assign(P,dsel,p.v,l.set,{pid:''});relock();$('mSub').textContent=mod.subtitle+' · Experimento: '+l.t;syncControls();markChips();save();renderFigs(true);
   b.textContent='Aplicado';setTimeout(()=>{b.textContent='Probar';},1600);};
+}
+
+/* ---------- sensores en vivo (Bluetooth) ---------- */
+/* Un módulo puede declarar sensors:[{id,name,desc,service,char,parse(dataView,live)->valores,
+   apply(valores,P,live)->[claves de P que cambió], show(valores)->texto, demo:{ms, gen(t,live)->DataView}}].
+   El motor se conecta por Web Bluetooth (o corre la demostración), pasa cada paquete por parse,
+   aplica los valores al modelo y bloquea los controles que maneja el sensor mientras esté conectado.
+   live.push(id,muestras) y live.next(id) sirven para señales rápidas, como un ECG real. */
+const live={on:{},vals:{},lock:{},q:{},last:{},
+ has:id=>!!live.on[id],
+ push(id,arr){const q=live.q[id]||(live.q[id]=[]);for(const v of arr)q.push(v);if(q.length>120)q.splice(0,q.length-60);},
+ next(id){const q=live.q[id];if(!live.on[id])return NaN;if(q&&q.length)live.last[id]=q.shift();return live.last[id]??NaN;}};
+function lockKey(k,owner){const el=$('s_'+k);if(!el)return;if(owner)live.lock[k]=owner;else delete live.lock[k];
+ el.disabled=!!owner;el.closest('.ctl').classList.toggle('livectl',!!owner);}
+function feed(s,v){
+ live.vals[s.id]=v;const ch=(s.apply?s.apply(v,P,live):null)||[];
+ ch.forEach(k=>{const d=mod.params[k];if(!d)return;P[k]=clamp(+(Math.round(P[k]/d.step)*d.step).toFixed(4),d.min,d.max);if(live.lock[k]!==s.id)lockKey(k,s.id);showVal(k);});
+ if(ch.length){P.pid='';markChips();$('mSub').textContent=mod.subtitle+' · Sensores en vivo';renderFigs(true);}
+ const el=$('sv_'+s.id);if(el)el.textContent=s.show(v,P);
+}
+function sensUI(s,state,msg){
+ if(msg!=null){const el=$('sv_'+s.id);if(el)el.textContent=msg;}
+ const box=document.querySelector(`.sens[data-s="${s.id}"]`);if(!box)return;
+ box.classList.toggle('on',state!=='off');
+ const c=box.querySelector('[data-c]'),d=box.querySelector('[data-d]');
+ if(c){c.textContent=state==='bt'?'Desconectar':'Conectar';c.disabled=state==='demo'||!navigator.bluetooth;}
+ if(d){d.textContent=state==='demo'?'Detener demostración':'Demostración';d.disabled=state==='bt';}
+}
+function stopSensor(s,msg){
+ const st=live.on[s.id];if(st){delete live.on[s.id];try{st.stop();}catch(e){}}
+ delete live.vals[s.id];delete live.q[s.id];delete live.last[s.id];
+ Object.keys(live.lock).forEach(k=>{if(live.lock[k]===s.id)lockKey(k,null);});
+ syncControls();save();sensUI(s,'off',msg||'Sin conectar');
+}
+async function connectSensor(s){
+ if(live.on[s.id]){stopSensor(s);return;}
+ sensUI(s,'bt','Elige tu sensor en la ventana del navegador…');
+ try{
+  const dev=await navigator.bluetooth.requestDevice({filters:[{services:[s.service]}],optionalServices:s.optional||[]});
+  $('sv_'+s.id).textContent='Conectando…';
+  const gatt=await dev.gatt.connect(),svc=await gatt.getPrimaryService(s.service),ch=await svc.getCharacteristic(s.char);
+  const h=e=>{try{const v=s.parse(e.target.value,live);if(v)feed(s,v);}catch(err){console.error(err);}};
+  const gone=()=>stopSensor(s,'El sensor se desconectó.');
+  ch.addEventListener('characteristicvaluechanged',h);dev.addEventListener('gattserverdisconnected',gone);
+  live.on[s.id]={stop(){dev.removeEventListener('gattserverdisconnected',gone);ch.removeEventListener('characteristicvaluechanged',h);if(gatt.connected)gatt.disconnect();}};
+  await ch.startNotifications();
+  sensUI(s,'bt',s.wait||'Conectado. Esperando datos…');
+ }catch(err){
+  if(live.on[s.id]){const st=live.on[s.id];delete live.on[s.id];try{st.stop();}catch(e){}}
+  sensUI(s,'off',err&&err.name==='NotFoundError'?'No se eligió ningún sensor.':'No se pudo conectar. Revisa que el sensor esté encendido y cerca.');
+ }
+}
+function demoSensor(s){
+ if(live.on[s.id]){stopSensor(s);return;}
+ const t0=performance.now();
+ const iv=setInterval(()=>{try{const v=s.parse(s.demo.gen((performance.now()-t0)/1000,live),live);if(v)feed(s,v);}catch(e){console.error(e);}},s.demo.ms);
+ live.on[s.id]={demo:true,stop(){clearInterval(iv);}};
+ sensUI(s,'demo','Demostración: datos simulados, sin sensor real.');
+}
+function buildSensors(){
+ const S=mod.sensors||[],box=$('sensBox');if(!box)return;box.hidden=!S.length;if(!S.length)return;
+ const bt=!!navigator.bluetooth;
+ $('sensNote').textContent=bt?'Los datos de los sensores se quedan en este dispositivo; la página no los envía a ningún lado.'
+  :'Este navegador no deja que las páginas usen Bluetooth. En iPhone, Safari y Chrome no lo permiten: abre esta página en un navegador con Web Bluetooth, como Bluefy, o en Chrome en Android o en la computadora. Mientras tanto, prueba las demostraciones.';
+ $('sensList').innerHTML=S.map(s=>`<div class="sens" data-s="${s.id}"><h3>${s.name}</h3><p>${s.desc}</p><p class="sv" id="sv_${s.id}" aria-live="polite">Sin conectar</p><div class="row2"><button type="button" class="btn" data-c="${s.id}"${bt?'':' disabled'}>Conectar</button>${s.demo?`<button type="button" class="btn" data-d="${s.id}">Demostración</button>`:''}</div></div>`).join('');
+ $('sensList').onclick=e=>{const c=e.target.closest('[data-c]'),d=e.target.closest('[data-d]');
+  if(c)connectSensor(S.find(x=>x.id===c.dataset.c));if(d)demoSensor(S.find(x=>x.id===d.dataset.d));};
 }
 
 /* ---------- bucle ---------- */
@@ -288,7 +358,7 @@ function start(id,d){
  base=Object.assign({},d.base||P);if(d.speed)speed=d.speed;started=!!d.started;
  $('slow').setAttribute('aria-pressed',String(speed!==1));
  $('mSub').textContent=mod.subtitle+' · '+nameOf(P.pid);
- m=mod.createModel(P);buildControls();buildCharts();buildLessons();resetSim();syncControls();markChips();renderFigs(true);
+ m=mod.createModel(P);buildControls();buildCharts();buildLessons();buildSensors();resetSim();syncControls();markChips();renderFigs(true);
 
  $('liveChips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)applyPreset(mod.presets.find(x=>x.id===b.dataset.p));});
  $('setChips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const p=mod.presets.find(x=>x.id===b.dataset.p);formKeys().forEach(k=>{if(p.v[k]!=null)$('f_'+k).value=p.v[k];});setChipSel(p.id);estimate();});
@@ -299,7 +369,7 @@ function start(id,d){
  $('dlg').addEventListener('keydown',e=>{if(e.key==='Escape'){started=true;closeCfg();}});
  $('setup').addEventListener('submit',e=>{e.preventDefault();const {o}=readForm();Object.assign(P,o);base=Object.assign({},P);started=true;
   $('mSub').textContent=mod.subtitle+' · '+nameOf(P.pid);resetSim();syncControls();markChips();renderFigs(true);save();closeCfg();if(!running)togglePlay();});
- $('reset').addEventListener('click',()=>{Object.assign(P,base);$('mSub').textContent=mod.subtitle+' · '+nameOf(P.pid);syncControls();markChips();save();renderFigs(true);});
+ $('reset').addEventListener('click',()=>{Object.assign(P,base);relock();$('mSub').textContent=mod.subtitle+' · '+nameOf(P.pid);syncControls();markChips();save();renderFigs(true);});
  $('play').addEventListener('click',togglePlay);
  $('slow').addEventListener('click',()=>{speed=speed===1?.25:1;$('slow').setAttribute('aria-pressed',String(speed!==1));});
  const showDet=()=>{$('det').textContent='Detalle: '+LVN[detail];};
@@ -313,5 +383,5 @@ function start(id,d){
 }
 function boot(id){const h=window.claude?.hot;h?.ready?h.ready(d=>start(id,d)):start(id,h?.data??{});}
 
-window.Engine={register,boot,util:{clamp,fmt,rng,murrayTree,segMesh,sm:u=>u<=0?0:u>=1?1:u*u*(3-2*u)}};
+window.Engine={register,boot,live,util:{clamp,fmt,rng,murrayTree,segMesh,sm:u=>u<=0?0:u>=1?1:u*u*(3-2*u)}};
 })();

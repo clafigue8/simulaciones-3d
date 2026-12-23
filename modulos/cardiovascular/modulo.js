@@ -301,6 +301,61 @@ function scene(T,root,U){
  };
 }
 
+/* ---------- sensores en vivo (Bluetooth) ---------- */
+// SFLOAT de 16 bits de los perfiles médicos de Bluetooth (IEEE 11073)
+function sfloat(dv,o){const r=dv.getUint16(o,true);if(r===0x07FF||(r>=0x0800&&r<=0x0802)||r===0x07FE)return NaN;
+ let m=r&0x0FFF,e=r>>12;if(m>=0x0800)m-=0x1000;if(e>=8)e-=16;return m*Math.pow(10,e);}
+function sfEnc(v){return Math.round(v)&0x0FFF;}
+function pack(bytes){const dv=new DataView(new ArrayBuffer(bytes.length*2));let n=0;for(const [v,sz] of bytes){if(sz===1)dv.setUint8(n++,v);else{dv.setUint16(n,v,true);n+=2;}}return new DataView(dv.buffer,0,n);}
+const ECG_SVC='4613d1e2-437f-469e-8fc6-d6f43dedceb5',ECG_CHR='4613d1e3-437f-469e-8fc6-d6f43dedceb5';
+// ECG propio (ESP32 + AD8232): quita la línea base, normaliza a ~1,2 mV en la R y detecta latidos
+function ecgProc(){const S={b:2048,pk:200,n:0,lastR:-1,rr:[],hr:0,hi:false,off:false,init:0};
+ return (raw,live)=>{const out=[];
+  for(const x of raw){S.n++;
+   if(x===0xFFFF){S.off=true;out.push(0);continue;}S.off=false;
+   if(S.init<50){S.b=S.init?S.b+(x-S.b)*.2:x;S.init++;}
+   S.b+=(x-S.b)*.012;const y=x-S.b;S.pk=Math.max(S.pk*.9985,Math.abs(y),40);const v=y/S.pk*1.2;out.push(clamp(v,-.6,1.6));
+   if(v>.7&&!S.hi&&(S.lastR<0||S.n-S.lastR>62)){if(S.lastR>0){const rr=(S.n-S.lastR)/250;if(rr>.27&&rr<2){S.rr.push(rr);if(S.rr.length>4)S.rr.shift();S.hr=Math.round(60/(S.rr.reduce((a,b)=>a+b)/S.rr.length));}}S.lastR=S.n;S.hi=true;}
+   if(v<.35)S.hi=false;}
+  live.push('ecg',out);return {hr:S.hr,off:S.off};};}
+function demoEcg(){let k=0;const fs=250,T=60/68;
+ return ()=>{const dv=new DataView(new ArrayBuffer(20));
+  for(let i=0;i<10;i++,k++){const t=k/fs,tb=t%T,g=(c,w,a)=>a*Math.exp(-(((tb-c)/w)**2));
+   const e=g(.1,.025,.15)+g(.235,.009,-.12)+g(.25,.011,1.25)+g(.265,.009,-.3)+g(.5,.045,.32);
+   dv.setUint16(i*2,Math.round(clamp(2048+520*e+40*Math.sin(t*1.6)+(Math.random()-.5)*16,0,4095)),true);}
+  return dv;};}
+const SENSORES=[
+ {id:'hr',name:'Banda de pecho de pulso',desc:'Cualquier banda con el servicio estándar de frecuencia cardíaca de Bluetooth. Maneja la frecuencia del modelo latido a latido.',
+  service:'heart_rate',char:'heart_rate_measurement',wait:'Conectado. Ponte la banda húmeda sobre el pecho.',
+  parse(dv){const f=dv.getUint8(0);let o=1;const hr=f&1?dv.getUint16(o,true):dv.getUint8(o);o+=f&1?2:1;if(f&8)o+=2;
+   const rr=[];if(f&16)for(;o+1<dv.byteLength;o+=2)rr.push(dv.getUint16(o,true)/1024);return {hr,rr,nocontact:((f>>1)&3)===2};},
+  apply(v,P){if(v.hr>0){P.hr=v.hr;return ['hr'];}return [];},
+  show(v){return v.nocontact?'Sin contacto con la piel: humedece los electrodos.':`${v.hr} lpm`+(v.rr.length?` · intervalo RR ${Math.round(v.rr[v.rr.length-1]*1000)} ms`:'');},
+  demo:{ms:1000,gen(t){const hr=Math.round(72+5*Math.sin(t/7)+(Math.random()-.5)*3);return pack([[0x16,1],[hr,1],[Math.round(60/hr*1024),2]]);}}},
+ {id:'bp',name:'Tensiómetro de brazo',desc:'Tensiómetros con el perfil estándar de presión arterial. Ajusta R y C para que el modelo dé tu presión.',
+  service:'blood_pressure',char:'blood_pressure_measurement',wait:'Conectado. Toma la medición; el resultado llega al terminar.',
+  parse(dv){const f=dv.getUint8(0),k=f&1?7.50062:1;let o=7;if(f&2)o+=7;const pr=f&4?sfloat(dv,o):NaN;
+   const sys=sfloat(dv,1)*k,dia=sfloat(dv,3)*k;let map=sfloat(dv,5)*k;if(!isFinite(map))map=dia+(sys-dia)/3;
+   return isFinite(sys)&&isFinite(dia)&&sys>dia?{sys,dia,map,pr}:null;},
+  apply(v,P){const ch=[];if(isFinite(v.pr)&&v.pr>0){P.hr=v.pr;ch.push('hr');}
+   P.r=v.map/(P.hr*P.sv/60);P.c=.84*P.sv/Math.max(10,v.sys-v.dia);ch.push('r','c');return ch;},
+  show(v){return `Medida ${Math.round(v.sys)}/${Math.round(v.dia)} mmHg`+(isFinite(v.pr)?` · pulso ${Math.round(v.pr)} lpm`:'')+'. El modelo ajustó R y C a tu presión.';},
+  demo:{ms:4000,gen(){const s=124+Math.round((Math.random()-.5)*8),d=80+Math.round((Math.random()-.5)*6);return pack([[0x04,1],[sfEnc(s),2],[sfEnc(d),2],[sfEnc(d+(s-d)/3),2],[sfEnc(74),2]]);}}},
+ {id:'spo2',name:'Oxímetro de pulso',desc:'Oxímetros con el perfil estándar de pulsioximetría. Muchos baratos usan uno propio y no van a aparecer.',
+  service:0x1822,char:0x2A5F,wait:'Conectado. Pon el dedo en el oxímetro.',
+  parse(dv){const spo2=sfloat(dv,1),pr=sfloat(dv,3);return isFinite(spo2)||isFinite(pr)?{spo2,pr}:null;},
+  apply(v,P){if(isFinite(v.pr)&&v.pr>0){P.hr=v.pr;return ['hr'];}return [];},
+  show(v){return (isFinite(v.spo2)?`SpO₂ ${Math.round(v.spo2)} %`:'SpO₂ sin dato')+(isFinite(v.pr)?` · pulso ${Math.round(v.pr)} lpm`:'');},
+  demo:{ms:1000,gen(){return pack([[0,1],[sfEnc(97+Math.round(Math.random()*2)),2],[sfEnc(70+Math.round(Math.random()*4)),2]]);}}},
+ {id:'ecg',name:'ECG propio (ESP32 + AD8232)',desc:'Tu propio circuito: dibuja tu ECG real junto al del modelo y calcula tu pulso con los picos R. El código del ESP32 está en docs/sensores.md.',
+  service:ECG_SVC,char:ECG_CHR,wait:'Conectado. Coloca los tres electrodos.',
+  parse:null,apply(v,P){if(v.hr>=30&&v.hr<=220){P.hr=v.hr;return ['hr'];}return [];},
+  show(v){return v.off?'Electrodos sueltos: revisa los tres cables.':v.hr?`Recibiendo tu ECG · ${v.hr} lpm por los picos R`:'Recibiendo tu ECG · buscando picos R…';},
+  demo:{ms:40,gen:null}}
+];
+{const e=SENSORES[3];let proc=ecgProc();e.parse=(dv,live)=>{const raw=[];for(let o=0;o+1<dv.byteLength;o+=2)raw.push(dv.getUint16(o,true));return proc(raw,live);};
+ const g=demoEcg();e.demo.gen=()=>g();}
+
 Engine.register({
  id:'cardiovascular',name:'Simulador cardiovascular',short:'Cardiovascular',subtitle:'Modelo Windkessel en tiempo real',cfgLabel:'Configurar paciente',
  lead:'Elige un perfil clínico o ajusta cada parámetro. El modelo arranca con estos valores.',
@@ -328,6 +383,7 @@ Engine.register({
  ],
  disabled:P=>P.model==2?['zc']:[],
  createModel,
+ sensors:SENSORES,
  lessons:[
   {t:'Duplica la resistencia',from:'sano',set:{r:2.1},q:'Si R sube al doble, ¿qué le pasa a la presión media y a la caída de presión en la diástole?',a:'La presión media casi se duplica, porque PAM ≈ Q·R, igual que V = I·R. La constante τ = R·C también se duplica, así que la presión baja más lento entre latidos.'},
   {t:'Arterias rígidas',from:'sano',set:{c:.6,zc:.1},q:'Baja la distensibilidad C a 0,6. ¿Cambia la presión media, o la diferencia entre sistólica y diastólica?',a:'La media casi no cambia, porque depende de R. Con un capacitor más pequeño la presión de pulso se abre: la sistólica sube y la diastólica baja. Es lo que pasa con la edad.'},
@@ -335,9 +391,9 @@ Engine.register({
   {t:'Estenosis aórtica grave',from:'sano',set:{st:85},q:'Estrecha la válvula al 85 %. ¿Dónde aparece la diferencia en las curvas?',a:'El ventrículo tiene que generar más presión que la aorta para empujar la sangre por un orificio estrecho. La curva punteada se separa por encima de la aórtica: ese es el gradiente, que crece con el cuadrado del flujo (Bernoulli).'},
   {t:'Dos o tres elementos',from:'sano',set:{model:2},q:'Cambia al Windkessel de 2 elementos. ¿Qué pasa con el ascenso de presión al inicio de la sístole?',a:'Sin Zc el ascenso es más redondo, porque solo el capacitor responde al flujo. Zc agrega una caída proporcional al flujo y da el ascenso rápido que se mide en pacientes reales.'}
  ],
- record:{ecg:m=>m.ecg,pao:m=>m.pao,plv:m=>m.plv,q:m=>m.q},
+ record:{ecg:m=>m.ecg,ecgr:()=>Engine.live.next('ecg'),pao:m=>m.pao,plv:m=>m.plv,q:m=>m.q},
  charts:[
-  {title:'Electrocardiograma',sub:'mV · derivación II sintética, acoplada a la contracción',range:[-.6,1.6],step:.5,dp:1,series:[{k:'ecg',name:'ECG',color:'var(--warn)',w:2}]},
+  {title:'Electrocardiograma',sub:'mV · derivación II sintética, acoplada a la contracción',range:[-.6,1.6],step:.5,dp:1,series:[{k:'ecg',name:'Modelo',color:'var(--warn)',w:2},{k:'ecgr',name:'Tu ECG',color:'var(--mint)',w:1.8,noval:true,when:()=>Engine.live.has('ecg')}]},
   {title:'Presión',sub:'mmHg · aorta y ventrículo izquierdo',min:120,series:[{k:'plv',name:'Ventrículo',color:'var(--pink)',w:1.6,dash:[5,4]},{k:'pao',name:'Aorta',color:'var(--red)',w:2.4}]},
   {title:'Flujo aórtico',sub:'mL/s · sale del ventrículo en cada sístole',min:200,series:[{k:'q',name:'Flujo',color:'var(--mint)',w:2.2}]}
  ],

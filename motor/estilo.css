@@ -120,3 +120,13 @@ body.xp #gl{touch-action:none}
 .foot a{color:var(--pink)}
 @media(max-width:600px){.home{bottom:68px}}
 .foot .cr{margin:12px 0 0;color:var(--mute);font-size:13px}
+
+.sens{display:grid;gap:8px;padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--bg2);margin-top:10px}
+.sens.on{border-color:var(--mint)}
+.sens h3{font-size:17px}
+.sens p{margin:0;color:var(--mute);font-size:14px}
+.sens .sv{color:var(--ink);font-weight:600;font-size:15px}
+.sens.on .sv{color:var(--mint)}
+.sens .btn:disabled{opacity:.45;cursor:not-allowed}
+.ctl.livectl output{color:var(--mint)}
+.ctl.livectl output::before{content:"En vivo · ";font-size:12px}
