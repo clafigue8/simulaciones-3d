@@ -322,7 +322,7 @@ function demoSensor(s){
  sensUI(s,'demo','Demostración: datos simulados, sin sensor real.');
 }
 function buildSensors(){
- const S=mod.sensors||[],box=$('sensBox');if(!box)return;box.hidden=!S.length;const sb=$('sensBtn');if(sb){sb.hidden=!S.length;sb.onclick=()=>box.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});}if(!S.length)return;
+ const S=mod.sensors||[],box=$('sensBox');if(!box)return;box.hidden=!S.length;const sb=$('sensBtn');if(sb){sb.hidden=!S.length;sb.onclick=()=>{setSide(true);setTimeout(()=>box.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'}),reduce?0:340);};}if(!S.length)return;
  const bt=!!navigator.bluetooth;
  $('sensNote').textContent=bt?'Los datos de los sensores se quedan en este dispositivo; la página no los envía a ningún lado.'
   :'Este navegador no deja que las páginas usen Bluetooth. En iPhone, Safari y Chrome no lo permiten: abre esta página en un navegador con Web Bluetooth, como Bluefy, o en Chrome en Android o en la computadora. Mientras tanto, prueba las demostraciones.';
@@ -330,6 +330,13 @@ function buildSensors(){
  $('sensList').onclick=e=>{const c=e.target.closest('[data-c]'),d=e.target.closest('[data-d]');
   if(c)connectSensor(S.find(x=>x.id===c.dataset.c));if(d)demoSensor(S.find(x=>x.id===d.dataset.d));};
 }
+
+/* ---------- panel lateral / hoja inferior ---------- */
+function setSide(on){const sd=$('side');if(!sd)return;sd.classList.toggle('open',on);const g=$('grab');if(g)g.setAttribute('aria-expanded',String(on));}
+function buildSide(){const g=$('grab'),sd=$('side');if(!g||!sd)return;
+ g.onclick=()=>setSide(!sd.classList.contains('open'));
+ let y0=null;g.addEventListener('touchstart',e=>{y0=e.touches[0].clientY;},{passive:true});
+ g.addEventListener('touchend',e=>{if(y0==null)return;const dy=e.changedTouches[0].clientY-y0;y0=null;if(Math.abs(dy)>30)setSide(dy<0);},{passive:true});}
 
 /* ---------- bucle ---------- */
 let last=0;
@@ -347,7 +354,7 @@ function togglePlay(){running=!running;$('play').textContent=running?'Pausar':'R
 /* ---------- arranque ---------- */
 function start(id,d){
  mod=MODS[id];d=d||{};
- $('mTitle').textContent=mod.name;$('dLead').textContent=mod.lead;$('disc').textContent=mod.disclaimer;$('cfgBtn').textContent=mod.cfgLabel||'Configurar';
+ $('mTitle').textContent=mod.name;$('dLead').textContent=mod.lead;$('disc').textContent=mod.disclaimer;$('cfgBtn').textContent=document.body.classList.contains('app')?'Simular':(mod.cfgLabel||'Configurar');
  $('mods').innerHTML='<span>Módulos:</span>'+order.map(k=>`<button type="button" class="mod" data-m="${k}" aria-pressed="${k===id}">${MODS[k].short||MODS[k].name}</button>`).join('');
  P=Object.assign({},mod.presets[0].v,{pid:mod.presets[0].id});
  Object.keys(mod.selects||{}).forEach(k=>{if(P[k]==null)P[k]=+mod.selects[k].options[0][0];});
@@ -358,7 +365,7 @@ function start(id,d){
  base=Object.assign({},d.base||P);if(d.speed)speed=d.speed;started=!!d.started;
  $('slow').setAttribute('aria-pressed',String(speed!==1));
  $('mSub').textContent=mod.subtitle+' · '+nameOf(P.pid);
- m=mod.createModel(P);buildControls();buildCharts();buildLessons();buildSensors();resetSim();syncControls();markChips();renderFigs(true);
+ m=mod.createModel(P);buildControls();buildCharts();buildLessons();buildSensors();buildSide();resetSim();syncControls();markChips();renderFigs(true);
 
  $('liveChips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)applyPreset(mod.presets.find(x=>x.id===b.dataset.p));});
  $('setChips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const p=mod.presets.find(x=>x.id===b.dataset.p);formKeys().forEach(k=>{if(p.v[k]!=null)$('f_'+k).value=p.v[k];});setChipSel(p.id);estimate();});
@@ -368,7 +375,7 @@ function start(id,d){
  $('dCancel').addEventListener('click',()=>{started=true;closeCfg();});
  $('dlg').addEventListener('keydown',e=>{if(e.key==='Escape'){started=true;closeCfg();}});
  $('setup').addEventListener('submit',e=>{e.preventDefault();const {o}=readForm();Object.assign(P,o);base=Object.assign({},P);started=true;
-  $('mSub').textContent=mod.subtitle+' · '+nameOf(P.pid);resetSim();syncControls();markChips();renderFigs(true);save();closeCfg();if(!running)togglePlay();});
+  $('mSub').textContent=mod.subtitle+' · '+nameOf(P.pid);resetSim();syncControls();markChips();renderFigs(true);save();closeCfg();setSide(false);if(!running)togglePlay();});
  $('reset').addEventListener('click',()=>{Object.assign(P,base);relock();$('mSub').textContent=mod.subtitle+' · '+nameOf(P.pid);syncControls();markChips();save();renderFigs(true);});
  $('play').addEventListener('click',togglePlay);
  $('slow').addEventListener('click',()=>{speed=speed===1?.25:1;$('slow').setAttribute('aria-pressed',String(speed!==1));});
@@ -379,7 +386,7 @@ function start(id,d){
  try{scene3d=build3D();}catch(e){console.error(e);$('err').style.display='grid';}
  if(reduce&&running)togglePlay();
  requestAnimationFrame(t=>{last=t;frame(t);});
- if(!started)openCfg();
+ if(!started&&!document.body.classList.contains('app'))openCfg();
 }
 function boot(id){const h=window.claude?.hot;h?.ready?h.ready(d=>start(id,d)):start(id,h?.data??{});}
 

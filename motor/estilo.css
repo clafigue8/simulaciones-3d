@@ -130,3 +130,34 @@ body.xp #gl{touch-action:none}
 .sens .btn:disabled{opacity:.45;cursor:not-allowed}
 .ctl.livectl output{color:var(--mint)}
 .ctl.livectl output::before{content:"En vivo · ";font-size:12px}
+
+/* ---------- diseño de app: la simulación a pantalla completa y un panel lateral (hoja inferior en el celular) ---------- */
+body.app{height:100dvh;overflow:hidden;overscroll-behavior:none}
+main.app{position:fixed;inset:0;--peek:calc(128px + env(safe-area-inset-bottom,0px))}
+main.app .stage{position:absolute;inset:0 0 var(--peek) 0;height:auto;border:0;border-radius:0}
+main.app #gl{touch-action:none}
+.ttl{position:absolute;left:calc(12px + env(safe-area-inset-left,0px));top:calc(12px + env(safe-area-inset-top,0px));z-index:3;max-width:min(62%,520px);pointer-events:none}
+.ttl h1{font-size:clamp(20px,3.4vw,30px);letter-spacing:-.01em;text-shadow:0 1px 12px rgba(0,0,0,.6)}
+.ttl p{margin:2px 0 0;color:var(--mute);font-size:13px;text-shadow:0 1px 8px rgba(0,0,0,.7)}
+.ttl .tag{position:static;display:inline-block;margin-top:6px}
+main.app .zbar{top:calc(12px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px))}
+.side{position:absolute;left:0;right:0;bottom:0;z-index:10;height:min(86dvh,860px);display:grid;grid-template-rows:auto auto minmax(0,1fr);
+ background:var(--bg2);border-top:1px solid var(--line);border-radius:22px 22px 0 0;box-shadow:0 -12px 40px rgba(0,0,0,.45);
+ transform:translateY(calc(100% - var(--peek)));transition:transform .32s cubic-bezier(.2,.8,.2,1)}
+.side.open{transform:none}
+.grab{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%;min-height:44px;padding:8px 0 2px;border:0;background:none;color:var(--mute);font-size:13px;font-weight:600}
+.grab span{width:44px;height:5px;border-radius:99px;background:var(--line)}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:6px max(16px,4vw) calc(12px + env(safe-area-inset-bottom,0px))}
+.acts .btn{min-height:50px;font-size:16px}
+.side.open .acts{padding-bottom:12px}
+.sbody{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;display:grid;gap:14px;align-content:start;padding:2px max(16px,4vw) calc(24px + env(safe-area-inset-bottom,0px))}
+.sbody .foot{padding:0}
+@media(min-width:960px){
+ main.app{--peek:0px}
+ main.app .stage{inset:0 440px 0 0}
+ .side{left:auto;top:0;width:440px;height:auto;border-radius:0;border-top:0;border-left:1px solid var(--line);box-shadow:none;transform:none;grid-template-rows:auto minmax(0,1fr)}
+ .grab{display:none}
+ .acts{padding:calc(16px + env(safe-area-inset-top,0px)) 20px 12px}
+ .sbody{padding:0 20px 28px}
+}
+body.xp main.app .stage{inset:0;z-index:15}
