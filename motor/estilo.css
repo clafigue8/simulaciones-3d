@@ -119,3 +119,4 @@ body.xp #gl{touch-action:none}
 .foot summary{cursor:pointer;font-weight:600;color:var(--ink);min-height:36px}
 .foot a{color:var(--pink)}
 @media(max-width:600px){.home{bottom:68px}}
+.foot .cr{margin:12px 0 0;color:var(--mute);font-size:13px}

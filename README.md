@@ -55,8 +55,11 @@ La guía completa, con la lista de lo que el motor hace solo y lo que define cad
 
 Cada módulo nuevo se programa desde cero o usa solo recursos con licencia abierta compatible con uso comercial (MIT, Apache 2.0, BSD, CC0 o CC-BY con atribución). Antes de agregar código, modelos o texturas de otra persona, revisa la licencia en su repositorio oficial y anótala en [CREDITOS.md](CREDITOS.md).
 
-Este repositorio todavía no tiene una licencia propia, así que por ahora nadie más puede reutilizar el código.
 
 ## Aviso
 
 Valores aproximados de libro de texto, solo con fines educativos. No sirve para diagnóstico.
+
+## Derechos
+
+Copyright (c) 2026 Claudia Isabel Figueroa. Todos los derechos reservados. Consulta [LICENSE](LICENSE). Los componentes de terceros conservan sus propias licencias, listadas en [CREDITOS.md](CREDITOS.md).

@@ -39,3 +39,7 @@ Antes de agregar código, modelos o texturas de otra persona, revisar la licenci
 - `motor/engine.js` y `motor/estilo.css`: motor común, escrito desde cero.
 - `modulos/cardiovascular/modulo.js`: módulo cardiovascular, escrito desde cero.
 - `capturas/`: imágenes generadas con el propio simulador.
+
+## Derechos sobre el trabajo propio
+
+Todo lo que no es de terceros: Copyright (c) 2026 Claudia Isabel Figueroa. Todos los derechos reservados (ver LICENSE). Las licencias de esta lista cubren solo los componentes de terceros.
